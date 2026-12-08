@@ -9,7 +9,7 @@ Toma el pronóstico GFS en vivo (unos 27 km), lo baja a **3 km** con el modelo q
 **Equipo Los Outliers:** Merari Polino
 **Video pitch:** [link]
 **Reporte del producto:** [REPORTE_PRODUCTO.md](REPORTE_PRODUCTO.md)
-**Leaderboard público (Kaggle):** 0.49455
+**Leaderboard público (Kaggle):** 0.49768
 
 ---
 
@@ -68,9 +68,9 @@ Solo usa la data oficial de la competencia.
 ├── REPORTE_PRODUCTO.md
 ├── requirements.txt
 ├── train/
-│   └── submission_notebook.ipynb   ← entrenamiento y submission (0.49455)
+│   └── submission_notebook.ipynb   ← entrenamiento y submission (0.49768)
 ├── models/                         ← pesos finales (los mismos que usa la app)
-│   ├── mezcla.json                 ← 0.6 · gfs + 0.4 · clim
+│   ├── mezcla.json                 ← peso por variable gfs/clim
 │   ├── gfs/                        ← modelo anclado al GFS (3 semillas)
 │   └── clim/                       ← modelo anclado a la climatología (3 semillas)
 └── app/
@@ -87,9 +87,9 @@ Solo usa la data oficial de la competencia.
 ## Modelo, en breve
 
 - **Arquitectura:** CNN residual con convoluciones dilatadas.
-- **Entradas:** 4 horas del GFS (t−2 a t+1), la hora del día, el relieve y rasgos del terreno.
+- **Entradas:** varias horas del GFS (hasta t−3 a t+2), la hora del día, el relieve y rasgos del terreno.
 - **Qué predice:** la corrección sobre una base.
-- **Modelo final:** mezcla de dos modelos, uno anclado al GFS (sigue el cambio de estación) y otro anclado a la climatología horaria, cada uno con 3 semillas.
+- **Modelo final:** mezcla de dos modelos, uno anclado al GFS (sigue el cambio de estación) y otro anclado a la climatología horaria, cada uno con 3 semillas, mezclados con un peso por variable.
 
 Más detalle y limitaciones en el [reporte del producto](REPORTE_PRODUCTO.md).
 

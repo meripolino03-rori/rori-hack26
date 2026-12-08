@@ -11,7 +11,7 @@
 ## 1. ¿Qué modelo o arquitectura usaron?
 
 Usamos una CNN residual de downscaling que pasa del GFS (0.25°, unos 27 km) a la malla WRF de 3 km. Entradas:
-- 4 horas del GFS: t−2, t−1, t y t+1. El pronóstico de t+1 ya existe cuando se emite el de t.
+- Varias horas del GFS: t−2 a t+1 en el modelo anclado a la climatología y t−3 a t+2 en el anclado al GFS. Esas horas futuras ya existen en el pronóstico emitido.
 - La hora del día, como seno y coseno.
 
 El encoder procesa el GFS en su malla de 27 km. Luego se interpola a 3 km con `grid_sample`, usando las coordenadas reales de las dos mallas. A 3 km se le suman:
@@ -20,16 +20,16 @@ El encoder procesa el GFS en su malla de 27 km. Luego se interpola a 3 km con `g
 - un mapa estático aprendido,
 - el GFS interpolado de la hora t.
 
-Después vienen bloques residuales con convoluciones dilatadas (1, 2, 4 y 8), para ver valles y laderas a varias escalas. La red predice la **corrección** sobre una base, normalizada por variable. La base puede ser la climatología horaria o el GFS interpolado, que sigue mejor el cambio de estación. La versión final promedia ambos modelos (0.6 · GFS + 0.4 · climatología), un peso elegido en validación: la mezcla mejoró la validación de 0.3435 a 0.3751 y el leaderboard público de 0.47404 a 0.49455.
+Después vienen bloques residuales con convoluciones dilatadas (1, 2, 4 y 8), para ver valles y laderas a varias escalas. La red predice la **corrección** sobre una base, normalizada por variable. La base puede ser la climatología horaria o el GFS interpolado, que sigue mejor el cambio de estación. La versión final promedia ambos modelos con un peso por variable elegido en validación (parte GFS: RH 0.7, T 0.5, U 0.7, V 0.6). El modelo anclado al GFS ve 6 horas (t−3 a t+2). La validación subió de 0.3435 a 0.3812 y el leaderboard público de 0.47404 a 0.49768.
 
 La pérdida es el MSE sobre la corrección normalizada, lo que equivale a pesar cada variable por su error climatológico, como la métrica. Validamos con un corte temporal: entrenamos hasta el 15 de junio de 2024 y validamos desde el 16 de junio, solo en las horas que evalúa Kaggle (00, 03, …, 21 UTC). El modelo final se reentrena con todo el train y promedia varias semillas fijas.
 
 | | |
 |---|---|
-| Arquitectura | CNN residual con convoluciones dilatadas. Final: mezcla 0.6 · modelo anclado al GFS + 0.4 · modelo anclado a la climatología, cada uno con 3 semillas |
+| Arquitectura | CNN residual con convoluciones dilatadas. Final: mezcla por variable de un modelo anclado al GFS (6 horas de entrada) y uno anclado a la climatología, cada uno con 3 semillas |
 | Parámetros / tamaño de los pesos | ≈ 317 mil parámetros por modelo · 6 modelos (2 × 3 semillas) · ≈ 7.7 MB en total |
-| Score en el leaderboard público | **0.49455** (v5, mezcla) · antes 0.47404 (v3) y 0.46262 (v2) |
-| Score en tu validación local | 0.3751 (mezcla) · 0.3578 (anclado al GFS) · 0.3435 (anclado a la climatología). Validación desde el 16/06/2024, solo horas evaluadas |
+| Score en el leaderboard público | **0.49768** (v7) · antes 0.49455 (v5), 0.47404 (v3) y 0.46262 (v2) |
+| Score en tu validación local | 0.3812 (mezcla por variable) · 0.3670 (anclado al GFS, 6 horas) · 0.3435 (anclado a la climatología). Validación desde el 16/06/2024, solo horas evaluadas |
 | Tiempo de inferencia (24 horas de pronóstico) y hardware | ≈ 0.3 s por modelo en CPU (Intel Xeon de 2 núcleos); los 6 modelos en unos 2 s. Entrenamiento completo: 20 min en GPU T4 de Kaggle |
 
 ## 2. ¿Para quién es y qué problema le resuelve?
