@@ -16,7 +16,7 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
-from gfs_forecast import get_gfs_forecast, make_windows
+from gfs_forecast import get_gfs_forecast
 from modelo import Modelo, gfs_a_3km
 from riesgo_ruta import (NIVELES, cargar_config, plan_offline, planificar,
                          riesgo_por_punto, ubicar_puntos)
@@ -59,8 +59,7 @@ def correr(fuente_key):
         d = np.load(fuente)
         X, times = d["X"], d["times"]
     times = np.asarray(times).astype(str)
-    Xw, _ = make_windows(X, times)
-    Y = modelo.predecir(Xw, times)
+    Y = modelo.predecir(X, times)
     Yg = gfs_a_3km(X, static)
     return times, Y, Yg, riesgo_por_punto(Y, times, rutas, th), riesgo_por_punto(Yg, times, rutas, th), aviso
 
