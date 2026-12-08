@@ -1,0 +1,11 @@
+{
+  "peso_gfs": [
+    0.7,
+    0.5,
+    0.7,
+    0.6
+  ],
+  "gfs": "gfs_6horas",
+  "clim": "completo",
+  "score_val": 0.3812
+}
