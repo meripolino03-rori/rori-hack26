@@ -33,7 +33,7 @@ def imgs(html):
         estilo = (st_.group(1) + ";") if st_ else ""
         if w: estilo += f"width:{w.group(1) if w.group(1).endswith('%') else w.group(1) + 'px'};"
         if h and not h.group(1).endswith("%"): estilo += f"height:{h.group(1)}px;"
-        if w and w.group(1).endswith("%") and not h: estilo += "height:auto;"
+        if w and w.group(1).endswith("%") and not h and "height:" not in estilo: estilo += "height:auto;"
         b64 = base64.b64encode(svg.encode("utf-8")).decode()
         out.append(f'<img alt="" src="data:image/svg+xml;base64,{b64}" style="{estilo}">')
         i = j
@@ -54,9 +54,9 @@ NOMBRE_RIESGO = {"hielo": "hielo", "calzada": "escarcha en calzada", "neblina": 
 
 GLASS = ("background:rgba(255,255,255,0.62);border:2px solid rgba(255,255,255,0.95);"
          "box-shadow:0 12px 28px rgba(47,98,201,0.14);border-radius:22px")
-TOLDO = ('<div style="height:30px;background:repeating-linear-gradient(90deg,#2f62c9 0 44px,#fdfbf4 44px 88px);'
-         'border-radius:20px 20px 0 0;position:relative"><div style="position:absolute;left:0;right:0;bottom:-12px;'
-         'height:12px;background:radial-gradient(circle at 22px 0,#2f62c9 21px,transparent 22px) 0 0/88px 12px repeat-x">'
+TOLDO = ('<div style="height:12px;background:repeating-linear-gradient(90deg,#2f62c9 0 44px,#fdfbf4 44px 88px);'
+         'border-radius:20px 20px 0 0;position:relative"><div style="position:absolute;left:0;right:0;bottom:-7px;'
+         'height:7px;background:radial-gradient(circle at 22px 0,#2f62c9 21px,transparent 22px) 0 0/88px 7px repeat-x">'
          '</div></div>')
 
 
@@ -109,21 +109,16 @@ def leyenda(c="#3d5a8a", s=13):
                    for k in ICONOS)
 
 
-def marca(ruta_txt, fecha_txt, actualizado):
-    return f'''<div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
-<div style="display:flex;align-items:center;gap:10px;padding:9px 36px 9px 16px;background:linear-gradient(90deg,#2f62c9,#5b8fe6);color:#fff;
-font-family:Poppins,sans-serif;font-size:24px;font-weight:600;white-space:nowrap;clip-path:polygon(0 0,100% 0,92% 50%,100% 100%,0 100%)">
-<svg width="34" height="26" viewBox="0 0 34 26"><rect x="1" y="3" width="28" height="16" rx="5" fill="#fff"/><rect x="4" y="6" width="7" height="6" rx="1.5" fill="#5b8fe6"/>
+def marca():
+    return '''<div style="display:inline-flex;align-items:center;gap:8px;padding:6px 30px 6px 12px;background:linear-gradient(90deg,#2f62c9,#5b8fe6);color:#fff;
+font-family:Poppins,sans-serif;font-size:19px;font-weight:600;white-space:nowrap;clip-path:polygon(0 0,100% 0,90% 50%,100% 100%,0 100%)">
+<svg width="28" height="21" viewBox="0 0 34 26"><rect x="1" y="3" width="28" height="16" rx="5" fill="#fff"/><rect x="4" y="6" width="7" height="6" rx="1.5" fill="#5b8fe6"/>
 <rect x="13" y="6" width="7" height="6" rx="1.5" fill="#5b8fe6"/><rect x="22" y="6" width="5" height="6" rx="1.5" fill="#5b8fe6"/>
-<circle cx="8" cy="21" r="3.4" fill="#1f3a68"/><circle cx="23" cy="21" r="3.4" fill="#1f3a68"/></svg>Unblur Vía</div>
-<span style="font-size:14px;color:#3d5a8a;font-style:italic">El GFS ve borroso. Unblur Vía ve el paso.</span>
-<div style="margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-<span style="background:#1f3a68;color:#fff;border-radius:999px;padding:5px 12px;font-size:12.5px;font-weight:700">{fecha_txt}</span>
-<span style="background:#fff;border:2px solid #bcd4f2;border-radius:999px;padding:4px 12px;font-size:12px;font-weight:600;color:{TINTA}">{actualizado} · Detalle 3 km</span></div></div>'''
+<circle cx="8" cy="21" r="3.4" fill="#1f3a68"/><circle cx="23" cy="21" r="3.4" fill="#1f3a68"/></svg>Unblur Vía</div>'''
 
 
 def ilustracion(paso, alt):
-    return f'''<svg width="100%" viewBox="0 0 420 260" preserveAspectRatio="xMidYMid slice" style="display:block;height:100%;min-height:240px">
+    return f'''<svg width="100%" viewBox="0 0 420 260" preserveAspectRatio="xMaxYMid slice" style="display:block;width:100%;height:100%;object-fit:cover;object-position:right center">
 <rect width="420" height="260" fill="#cfe1fb"/><circle cx="340" cy="56" r="26" fill="#fff6d6"/><circle cx="352" cy="48" r="24" fill="#cfe1fb"/>
 <g fill="#fff"><circle cx="80" cy="40" r="2"/><circle cx="150" cy="70" r="1.6"/><circle cx="260" cy="30" r="2"/><circle cx="300" cy="90" r="1.5"/></g>
 <path d="M0,190 L90,92 L150,150 L230,60 L320,160 L420,110 L420,260 L0,260 Z" fill="#8fb1e6"/>
@@ -141,34 +136,35 @@ def ilustracion(paso, alt):
 <rect x="50" y="36" width="4" height="22" fill="#b98f4c"/></g></svg>'''
 
 
-def hero(ruta_txt, titulo, aviso, aviso_nivel, caras, ilus):
+def hero(ruta_txt, titulo, aviso, aviso_nivel, caras, ilus, info=""):
     c = COL[aviso_nivel][0] if aviso_nivel != "B" else "#1f6b45"
     icono = ico(COPO if aviso_nivel != "B" else '<path d="M5 12l5 5L20 7"/>', c, 16)
     tl = ""
     for k, (hh, n, ven) in enumerate(caras):
         lab = hh[:2] if k % 3 == 0 else ""
-        tl += (f'<div style="display:flex;flex-direction:column;align-items:center;gap:3px;flex:1;padding:4px 0;'
-               f'{"background:#dbe8fd;" if ven else ""}">{cara(n, 26)}'
-               f'<span style="font-size:11px;font-weight:700;color:{GRIS};height:13px">{lab}</span></div>')
+        tl += (f'<div style="display:flex;flex-direction:column;align-items:center;gap:2px;flex:1;padding:3px 0;'
+               f'{"background:#dbe8fd;" if ven else ""}">{cara(n, 21)}'
+               f'<span style="font-size:10.5px;font-weight:700;color:{GRIS};height:12px">{lab}</span></div>')
     return f'''<div style="{GLASS};display:flex;overflow:hidden;font-family:Inter,sans-serif;color:{TINTA}">
-<div style="flex:1;padding:22px 26px 14px;display:flex;flex-direction:column;gap:9px;min-width:0">
-<span style="align-self:flex-start;background:#f6e7c6;color:#7a5717;border:2px solid #d9bd85;border-radius:10px;padding:2px 12px;font-size:13.5px;font-weight:700">Ventana segura · {ruta_txt}</span>
-<div style="font-family:Poppins,sans-serif;font-size:36px;font-weight:600;line-height:1.1">{titulo}</div>
-<div style="display:flex;align-items:center;gap:9px;font-size:15.5px;font-weight:600;color:{c}">
-<span style="width:28px;height:28px;flex:none;border-radius:8px;background:linear-gradient(135deg,#fff,#d6ecfd);border:1.6px solid #9fd2f5;display:flex;align-items:center;justify-content:center">{icono}</span>{aviso}</div>
-<div style="margin-top:4px;font-size:12px;font-weight:700;color:#3d5a8a;letter-spacing:.3px">HORA DE SALIDA</div>
+<div style="flex:1;padding:12px 20px 8px;display:flex;flex-direction:column;gap:5px;min-width:0">
+<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span style="background:#f6e7c6;color:#7a5717;border:2px solid #d9bd85;border-radius:10px;padding:1px 10px;font-size:12.5px;font-weight:700">Ventana segura · {ruta_txt}</span>
+<span style="font-size:11.5px;color:{GRIS};font-weight:600">{info}</span></div>
+<div style="font-family:Poppins,sans-serif;font-size:28px;font-weight:600;line-height:1.1">{titulo}</div>
+<div style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:{c}">
+<span style="width:24px;height:24px;flex:none;border-radius:7px;background:linear-gradient(135deg,#fff,#d6ecfd);border:1.6px solid #9fd2f5;display:flex;align-items:center;justify-content:center">{icono}</span>{aviso}</div>
+<div style="margin-top:2px;font-size:11px;font-weight:700;color:#3d5a8a;letter-spacing:.3px">HORA DE SALIDA</div>
 <div style="display:flex">{tl}</div>
-<div style="display:flex;align-items:center;gap:16px;font-size:12px;color:{GRIS};font-weight:600;flex-wrap:wrap">
+<div style="display:flex;align-items:center;gap:14px;font-size:11px;color:{GRIS};font-weight:600;flex-wrap:wrap">
 <span><span style="color:#9dbcf0">■</span> Ventana recomendada</span>
 <span style="display:flex;align-items:center;gap:4px">{cara("B", 16)} bajo</span><span style="display:flex;align-items:center;gap:4px">{cara("M", 16)} medio</span>
 <span style="display:flex;align-items:center;gap:4px">{cara("A", 16)} alto</span></div></div>
-<div style="width:36%;flex:none">{ilus}</div></div>'''
+<div style="width:28%;flex:none;position:relative"><div style="position:absolute;inset:0">{ilus}</div></div></div>'''
 
 
 def tabla_salidas(puntos, filas, sel):
     """filas: lista de (hora, dia_txt, celdas[(hhmm, nivel, riesgo_principal)])"""
     n = len(puntos)
-    cols = f"grid-template-columns:92px repeat({n},minmax(0,1fr))"
+    cols = f"grid-template-columns:78px repeat({n},minmax(0,1fr))"
     cab = "".join(f"<span>{p}</span>" for p in puntos)
     cuerpo = ""
     for hora, dia, celdas in filas:
@@ -178,21 +174,21 @@ def tabla_salidas(puntos, filas, sel):
             c, f = COL[nv]
             bg = "linear-gradient(135deg,#ffffff,#d6ecfd)" if rp in ("hielo", "calzada") and nv == "A" else f
             icon = ico(ICONOS[rp], c, 13) if rp else ""
-            cs += (f'<span style="display:flex;align-items:center;justify-content:center;gap:4px;border-radius:10px;padding:6px 0;'
-                   f'font-size:13.5px;font-weight:700;background:{bg};color:{c};border:1.6px solid {c}">{icon}{hhmm}</span>')
+            cs += (f'<span style="display:flex;align-items:center;justify-content:center;gap:4px;border-radius:9px;padding:2px 0;'
+                   f'font-size:12.5px;font-weight:700;background:{bg};color:{c};border:1.6px solid {c}">{icon}{hhmm}</span>')
         tag = (f'<span style="font-size:10.5px;font-weight:700;color:#8a6420;background:#f3e3c0;border-radius:6px;padding:1px 5px;margin-left:5px">{dia}</span>'
                if dia else "")
-        cuerpo += (f'<div style="display:grid;{cols};gap:7px;align-items:center;padding:5px 8px;border-radius:14px;'
+        cuerpo += (f'<div style="display:grid;{cols};gap:6px;align-items:center;padding:1px 8px;border-radius:12px;'
                    f'border:2px solid {AZUL if es else "transparent"};background:{"#e6f0fd" if es else "transparent"}">'
-                   f'<span style="font-family:Poppins,sans-serif;font-size:18px;font-weight:600;color:{TINTA};display:flex;align-items:center">{hora}{tag}</span>{cs}</div>')
-    return f'''<div style="{GLASS};font-family:Inter,sans-serif;color:{TINTA}">{TOLDO}<div style="padding:22px 18px 12px">
-<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;flex-wrap:wrap;gap:8px">
-<span style="font-family:Poppins,sans-serif;background:{AZUL};color:#fff;border-radius:10px;padding:2px 14px;font-size:17px;font-weight:600">Horario de salidas</span>
-<div style="display:flex;gap:12px;font-size:12px;font-weight:600;color:#3d5a8a;flex-wrap:wrap">{leyenda()}</div></div>
-<div style="display:grid;{cols};gap:7px;font-size:11.5px;font-weight:700;color:{GRIS};text-align:center;padding:0 10px 4px">
-<span style="text-align:left">Salida</span>{cab}</div>
+                   f'<span style="font-family:Poppins,sans-serif;font-size:15px;font-weight:600;color:{TINTA};display:flex;align-items:center">{hora}{tag}</span>{cs}</div>')
+    return f'''<div style="{GLASS};font-family:Inter,sans-serif;color:{TINTA};overflow:hidden">{TOLDO}<div style="padding:12px 14px 8px">
+<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;flex-wrap:wrap;gap:6px">
+<span style="font-family:Poppins,sans-serif;background:{AZUL};color:#fff;border-radius:9px;padding:1px 12px;font-size:14.5px;font-weight:600">Horario de salidas</span>
+<div style="display:flex;gap:10px;font-size:11px;font-weight:600;color:#3d5a8a;flex-wrap:wrap">{leyenda(s=12)}</div></div>
+<div style="display:grid;{cols};gap:6px;font-size:11px;font-weight:700;color:{GRIS};text-align:center;padding:0 10px 2px">
+<span style="text-align:left">Salida ▸ pasa</span>{cab}</div>
 <div style="display:flex;flex-direction:column;gap:3px">{cuerpo}</div>
-<div style="font-size:12px;color:{GRIS};margin-top:8px">Cada celda es la hora en que el bus pasa por ese punto. Elige una salida debajo para ver el detalle.</div>
+
 </div></div>'''
 
 
@@ -203,18 +199,18 @@ def panel_salida(hora, llegada, nivel, veredicto, pasos):
     for nom, hh, t, est, nv in pasos:
         cc, ff = COL[nv]
         mark = "✓" if nv == "B" else "!"
-        lst += (f'<div style="display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px dashed #cfdcf0;font-size:14px">'
-                f'<span style="width:22px;height:22px;flex:none;border-radius:50%;background:{ff};border:1.6px solid {cc};color:{cc};display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800">{mark}</span>'
-                f'<b style="flex:1;color:{TINTA}">{nom}</b><span style="color:{GRIS};width:46px">{hh}</span>'
-                f'<span style="color:{TINTA};font-weight:700;width:62px">{t:.1f} °C</span><span style="color:{cc};font-weight:600;width:120px">{est}</span></div>')
-    return f'''<div style="{GLASS};font-family:Inter,sans-serif;color:{TINTA}">{TOLDO}<div style="padding:22px 20px 14px;display:flex;flex-direction:column;gap:8px">
+        lst += (f'<div style="display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px dashed #cfdcf0;font-size:13px">'
+                f'<span style="width:19px;height:19px;flex:none;border-radius:50%;background:{ff};border:1.6px solid {cc};color:{cc};display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800">{mark}</span>'
+                f'<b style="flex:1;color:{TINTA}">{nom}</b><span style="color:{GRIS};width:40px">{hh}</span>'
+                f'<span style="color:{TINTA};font-weight:700;width:52px">{t:.1f} °C</span><span style="color:{cc};font-weight:600;width:92px;font-size:12px">{est}</span></div>')
+    return f'''<div style="{GLASS};font-family:Inter,sans-serif;color:{TINTA};overflow:hidden">{TOLDO}<div style="padding:12px 16px 8px;display:flex;flex-direction:column;gap:4px">
 <div style="display:flex;justify-content:space-between;align-items:center">
 <span style="background:#f6e7c6;color:#7a5717;border:2px solid #d9bd85;border-radius:10px;padding:2px 12px;font-size:13.5px;font-weight:700">Salida elegida</span>
 <span style="background:{c};color:#fff;border-radius:999px;padding:4px 12px;font-size:12.5px;font-weight:700">Riesgo {TXT[nivel]}</span></div>
-<div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap"><span style="font-family:Poppins,sans-serif;font-size:44px;font-weight:600;line-height:1">{hora}</span>
-<span style="font-size:14px;color:#3d5a8a;font-weight:600">llega {llegada}</span></div>
-<div style="color:{c};font-weight:700;font-size:15px">{veredicto}</div>
-<div style="font-size:12px;font-weight:700;color:#3d5a8a;letter-spacing:.3px;margin-top:4px">PASO A PASO</div><div>{lst}</div></div></div>'''
+<div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><span style="font-family:Poppins,sans-serif;font-size:32px;font-weight:600;line-height:1">{hora}</span>
+<span style="font-size:12.5px;color:#3d5a8a;font-weight:600">llega {llegada}</span></div>
+<div style="color:{c};font-weight:700;font-size:13px">{veredicto}</div>
+<div style="font-size:11px;font-weight:700;color:#3d5a8a;letter-spacing:.3px;margin-top:2px">PASO A PASO</div><div>{lst}</div></div></div>'''
 
 
 # ---------------------------------------------------------------- mapa ilustrado
@@ -301,7 +297,7 @@ def mapa(puntos, vista, guia_txt, origen, lima_huaraz):
     """puntos: lista de (nombre, hhmm, altitud, nivel). vista: 'unblur' o 'gfs'."""
     rnd = random.Random(3)
     pos = _posiciones(len(puntos), lima_huaraz)
-    s = ('<svg width="100%" viewBox="0 0 860 640" style="display:block"><defs><filter id="bl"><feGaussianBlur stdDeviation="7"/></filter>'
+    s = ('<svg width="100%" viewBox="0 0 860 640" style="display:block;max-height:calc(100vh - 150px);object-fit:contain;margin:0 auto"><defs><filter id="bl"><feGaussianBlur stdDeviation="7"/></filter>'
          '<pattern id="pt" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1" fill="#fff" opacity=".25"/>'
          '<circle cx="10" cy="9" r=".8" fill="#4d7a3b" opacity=".18"/></pattern></defs><rect width="860" height="640" fill="#e9f3fd"/>')
     tierra = ("M30,620 C40,520 20,430 70,360 C110,300 90,220 150,160 C210,100 260,60 360,40 C470,20 560,30 650,50 "
@@ -378,7 +374,7 @@ def mapa(puntos, vista, guia_txt, origen, lima_huaraz):
     s += "".join(f'<text x="16" y="{26 + k * 20}" font-family="Inter,sans-serif" font-size="13.5" font-weight="{800 if k == 0 else 600}" '
                  f'fill="{bc if k == 0 else TINTA}">{t}</text>' for k, t in enumerate(lineas))
     s += "</g>" + _guia(772, 440) + "</svg>"
-    return f'<div style="{GLASS};padding:12px"><div style="border-radius:16px;overflow:hidden;border:2px solid #fff">{s}</div></div>'
+    return f'<div style="{GLASS};padding:8px"><div style="border-radius:16px;overflow:hidden;background:#e9f3fd">{s}</div></div>'
 
 
 def lista_puntos(filas):
@@ -386,7 +382,7 @@ def lista_puntos(filas):
     out = ""
     for nom, hh, t, hr, n, nv in filas:
         c = COL[n][0]
-        out += f'''<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px dashed #cfdcf0">{cara(n, 24)}
+        out += f'''<div style="display:flex;align-items:center;gap:8px;padding:3px 0;border-bottom:1px dashed #cfdcf0">{cara(n, 22)}
 <div style="flex:1"><div style="display:flex;justify-content:space-between"><b style="font-family:Poppins,sans-serif;font-weight:600;font-size:14px;color:{TINTA}">{nom}</b>
 <span style="font-size:12.5px;font-weight:700;color:{AZUL}">{hh}</span></div>
 <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:12px;font-weight:600;color:{c}">{t:+.1f} °C · {hr:.0f} %</span>
@@ -401,25 +397,25 @@ def telefono(ruta_txt, fecha_txt, salida, resumen, resumen_nivel, pasos, alerta)
     for i, (n, h, r, est, nota) in enumerate(pasos):
         c = COL[r][0]
         ultimo = i == len(pasos) - 1
-        linea = "" if ultimo else '<div style="flex:1;width:3px;background:#cfdcf0;margin:2px 0;min-height:16px"></div>'
-        lst += (f'<div style="display:flex;gap:10px"><div style="display:flex;flex-direction:column;align-items:center;width:30px">{cara(r, 26)}{linea}</div>'
-                f'<div style="flex:1;padding-bottom:9px"><div style="display:flex;justify-content:space-between"><b style="font-family:Poppins,sans-serif;font-weight:600;font-size:15px">{n}</b>'
-                f'<b style="font-family:Poppins,sans-serif;font-size:15px;color:{AZUL}">{h}</b></div>'
-                f'<div style="font-size:12.5px;font-weight:600;color:{c}">{est}</div>'
+        linea = "" if ultimo else '<div style="flex:1;width:3px;background:#cfdcf0;margin:2px 0;min-height:6px"></div>'
+        lst += (f'<div style="display:flex;gap:10px"><div style="display:flex;flex-direction:column;align-items:center;width:30px">{cara(r, 20)}{linea}</div>'
+                f'<div style="flex:1;padding-bottom:3px"><div style="display:flex;justify-content:space-between"><b style="font-family:Poppins,sans-serif;font-weight:600;font-size:13.5px">{n}</b>'
+                f'<b style="font-family:Poppins,sans-serif;font-size:13.5px;color:{AZUL}">{h}</b></div>'
+                f'<div style="font-size:11.5px;font-weight:600;color:{c}">{est}</div>'
                 + (f'<div style="font-size:12px;color:{GRIS}">{nota}</div>' if nota else "") + "</div></div>")
     rc, rf = COL[resumen_nivel]
     alerta_html = (f'<div style="background:#ffe3ea;border:1.6px solid #d0335c;border-radius:12px;padding:8px 10px;font-size:12.5px;'
                    f'font-weight:600;color:#a32748">{alerta}</div>') if alerta else ""
-    return f'''<div style="width:370px;max-width:100%;margin:0 auto;box-sizing:border-box;border-radius:44px;background:#1f3a68;padding:11px;box-shadow:0 24px 50px rgba(20,40,80,.3);font-family:Inter,sans-serif;color:{TINTA}">
+    return f'''<div style="width:330px;max-width:100%;margin:0 auto;box-sizing:border-box;border-radius:40px;background:#1f3a68;padding:9px;box-shadow:0 24px 50px rgba(20,40,80,.3);font-family:Inter,sans-serif;color:{TINTA}">
 <div style="border-radius:34px;overflow:hidden;background:linear-gradient(180deg,#cfe5fb 0%,#eef5ff 40%,#f7faff 100%);display:flex;flex-direction:column">
-<div style="height:20px;margin-top:14px;background:repeating-linear-gradient(90deg,#2f62c9 0 26px,#fdfbf4 26px 52px)"></div>
-<div style="padding:14px 18px 8px;display:flex;flex-direction:column;gap:10px">
+<div style="height:12px;margin-top:12px;background:repeating-linear-gradient(90deg,#2f62c9 0 26px,#fdfbf4 26px 52px)"></div>
+<div style="padding:10px 14px 6px;display:flex;flex-direction:column;gap:6px">
 <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-family:Poppins,sans-serif;font-weight:600;font-size:15px;color:{AZUL}">Plan de viaje · Unblur Vía</span>
 <span style="font-size:11px;font-weight:800;background:#e3f5ea;color:#2f8a5b;border:1.4px solid #2f8a5b;border-radius:999px;padding:2px 9px">✓ sin señal</span></div>
 <div style="font-family:Poppins,sans-serif;font-weight:600;font-size:13.5px;color:#3d5a8a">{ruta_txt} · {fecha_txt}</div>
-<div style="font-family:Poppins,sans-serif;font-weight:600;font-size:42px;line-height:1">Sal {salida}</div>
+<div style="font-family:Poppins,sans-serif;font-weight:600;font-size:32px;line-height:1">Sal {salida}</div>
 <div style="background:{rf};border:1.6px solid {rc};border-radius:12px;padding:8px 10px;font-size:13px;font-weight:600;color:{rc}">{resumen}</div>
-<div style="background:rgba(255,255,255,.85);border:1.5px solid #fff;border-radius:16px;padding:12px 12px 2px">{lst}</div>
+<div style="background:rgba(255,255,255,.85);border:1.5px solid #fff;border-radius:14px;padding:8px 10px 2px">{lst}</div>
 {alerta_html}
 <div style="font-size:11px;color:{GRIS};text-align:center;padding-bottom:8px">Pronóstico a 3 km con IA sobre GFS. Es una ayuda para decidir, no una garantía.</div>
 </div></div></div>'''

@@ -46,17 +46,19 @@ st.markdown("""<style>
 [data-testid="stAppViewContainer"] {background: linear-gradient(180deg,#cfe5fb 0%,#e4f0fd 45%,#f3f8ff 100%);}
 [data-testid="stHeader"] {background: transparent;}
 [data-testid="stSidebar"], [data-testid="collapsedControl"] {display: none;}
-.block-container {padding-top: 1.4rem; max-width: 1320px;}
+.block-container {padding-top: 0.7rem; padding-bottom: 0.4rem; max-width: 1340px;}
+[data-testid="stVerticalBlock"] {gap: 0.55rem;}
+[data-testid="stButtonGroup"] button {min-height: 34px !important; padding: 2px 12px !important;}
 html, body, p, span, div, label, button {font-family: Inter, -apple-system, system-ui, sans-serif;}
 [data-testid="stButtonGroup"] button {border-radius: 12px !important; font-weight: 700 !important;}
 [data-testid="stButtonGroup"] button[aria-checked="true"], [data-testid="stButtonGroup"] button[kind*="Active"]
   {background: #2f62c9 !important; color: #fff !important; border-color: #2f62c9 !important;}
-div.stButton > button, .stDownloadButton > button {border-radius: 14px; font-weight: 700; min-height: 46px;}
+div.stButton > button, .stDownloadButton > button {border-radius: 14px; font-weight: 700; min-height: 40px;}
 div.stButton > button[kind="primary"], .stDownloadButton > button[kind="primary"] {background: #2f62c9; border-color: #2f62c9; box-shadow: 0 4px 0 #1f469b;}
 div.stButton > button[kind="secondary"] {background: #fff; color: #2f62c9; border: 2px solid #2f62c9;}
 .st-key-panel {background: rgba(255,255,255,0.62); border: 2px solid rgba(255,255,255,0.95); border-radius: 22px;
-  box-shadow: 0 12px 28px rgba(47,98,201,0.14); padding: 0 16px 16px 16px; overflow: hidden;}
-.pie {text-align: center; font-size: 12px; color: #6b80a8; margin-top: 18px;}
+  box-shadow: 0 12px 28px rgba(47,98,201,0.14); padding: 0 14px 12px 14px; overflow: hidden;}
+.pie {text-align: center; font-size: 11px; color: #6b80a8; margin-top: 2px;}
 .etiqueta {font-size: 12.5px; font-weight: 700; color: #3d5a8a; letter-spacing: .3px; margin: 6px 0 -6px 0;}
 </style>""", unsafe_allow_html=True)
 
@@ -148,12 +150,11 @@ times, tabla_u, tabla_g, aviso = correr(fuente_key)
 ini, fin = lima(times[0]), lima(times[-1])
 base = (ini + timedelta(hours=2)).replace(minute=0)
 base = base.replace(hour=18) if base.hour <= 18 else (base + timedelta(days=1)).replace(hour=18)
-actualizado = f"GFS de {fecha_txt(ini)} {ini.strftime('%H:%M')}"
-html(ui.marca("", f"Salidas desde {fecha_txt(base)}", actualizado))
-if aviso:
-    st.info(aviso)
+actualizado = f"GFS {fecha_txt(ini)} {ini.strftime('%H:%M')}" + (" (guardado, sin conexión)" if aviso else "")
 
-c1, c2 = st.columns([4, 1], vertical_alignment="center")
+c0, c1, c2 = st.columns([1.05, 3.4, 1], vertical_alignment="center")
+with c0:
+    html(ui.marca())
 with c2:
     with st.popover("Fuente de datos", use_container_width=True):
         st.radio("Pronóstico", list(FUENTES), key="fuente", label_visibility="collapsed")
@@ -203,7 +204,7 @@ else:
     aviso_txt = f"Si sales {rango}, cruzarías {p0} {cruce}, con posible {motivo}."
     aviso_n = peor_n
 
-tabla_horas = [s for s, _ in viajes][:8]
+tabla_horas = [s for s, _ in viajes][:7]
 
 
 def selector(clave, opciones, defecto):
@@ -214,12 +215,12 @@ def selector(clave, opciones, defecto):
 # --- Pantallas ----------------------------------------------------------------------
 if st.session_state.vista == "inicio":
     caras = [(s.strftime("%H:%M"), nivel_sal[s], s in ventana) for s, _ in viajes]
-    html(ui.hero(RUTAS_TXT[ruta], titulo, aviso_txt, aviso_n, caras,
-                    ui.ilustracion(nombre(paso_alto.punto), int(paso_alto.altitud_m))))
-    izq, der = st.columns([1.75, 1], gap="medium")
+    izq, der = st.columns([2.05, 1], gap="medium")
     with izq:
+        html(ui.hero(RUTAS_TXT[ruta], titulo, aviso_txt, aviso_n, caras,
+                     ui.ilustracion(nombre(paso_alto.punto), int(paso_alto.altitud_m)),
+                     f"Salidas desde {fecha_txt(base)} · {actualizado}"))
         defecto = ventana[0] if ventana[0] in tabla_horas else tabla_horas[0]
-        st.markdown('<div class="etiqueta">ELIGE UNA SALIDA</div>', unsafe_allow_html=True)
         sel = selector("sal_inicio", tabla_horas, defecto)
         filas = []
         for s in tabla_horas:
@@ -312,14 +313,14 @@ else:  # plan para el conductor
     with izq:
         html(tel)
     with der:
-        st.markdown("## Plan del conductor")
+        st.markdown("### Plan del conductor")
         st.markdown("El jefe de operaciones lo envía antes de salir. El conductor lo guarda en el celular "
                     "y **lo puede abrir sin señal** en la puna.")
         st.download_button("Guardar plan (abre sin señal)", ui.pagina_offline(tel, "Plan de viaje · Unblur Vía"),
                            file_name=f"plan_{ruta}_{sel:%Y%m%d_%H%M}.html", mime="text/html", type="primary",
                            use_container_width=True)
-        st.markdown('<div class="etiqueta">MENSAJE PARA WHATSAPP</div>', unsafe_allow_html=True)
-        st.code(plan_offline(tabla_u, rutas, ruta, sel, th), language=None, wrap_lines=True)
+        with st.expander("Mensaje para WhatsApp"):
+            st.code(plan_offline(tabla_u, rutas, ruta, sel, th), language=None, wrap_lines=True)
         if st.button("← Volver al horario", type="secondary", use_container_width=True):
             st.session_state.vista = "inicio"; st.rerun()
 
