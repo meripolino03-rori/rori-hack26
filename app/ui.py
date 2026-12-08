@@ -33,6 +33,7 @@ def imgs(html):
         estilo = (st_.group(1) + ";") if st_ else ""
         if w: estilo += f"width:{w.group(1) if w.group(1).endswith('%') else w.group(1) + 'px'};"
         if h and not h.group(1).endswith("%"): estilo += f"height:{h.group(1)}px;"
+        if h and h.group(1).endswith("%"): estilo += f"height:{h.group(1)};object-fit:cover;object-position:center bottom;"
         if w and w.group(1).endswith("%") and not h and "height:" not in estilo: estilo += "height:auto;"
         b64 = base64.b64encode(svg.encode("utf-8")).decode()
         out.append(f'<img alt="" src="data:image/svg+xml;base64,{b64}" style="{estilo}">')
@@ -69,31 +70,9 @@ _CARA = {"B": ("#d9f7c9", "#7fd16a", "#2f8a3b"), "M": ("#fff3b8", "#f5c542", "#a
 
 
 def cara(n, s=32):
-    c1, c2, ln = _CARA[n]
-    gid = f"g{n}"
-    if n == "B":
-        ojos = f'<path d="M7.6 10.6q1.4-1.6 2.8 0M13.6 10.6q1.4-1.6 2.8 0" fill="none" stroke="{ln}" stroke-width="1.5" stroke-linecap="round"/>'
-        boca = (f'<path d="M8.2 14.2q3.8 4 7.6 0z" fill="{ln}"/>'
-                '<path d="M10 16.2q2 1 4 0" fill="none" stroke="#ff8fa3" stroke-width="1.2" stroke-linecap="round"/>')
-    elif n == "M":
-        ojos = f'<circle cx="9" cy="10.4" r="1.3" fill="{ln}"/><circle cx="15" cy="10.4" r="1.3" fill="{ln}"/>'
-        boca = f'<path d="M9 15.6q3-1 6 0" fill="none" stroke="{ln}" stroke-width="1.6" stroke-linecap="round"/>'
-    else:
-        ojos = (f'<path d="M7.4 9.6l2.6-1.3M16.6 9.6l-2.6-1.3" stroke="{ln}" stroke-width="1.4" stroke-linecap="round"/>'
-                f'<circle cx="9.2" cy="11.4" r="1.2" fill="{ln}"/><circle cx="14.8" cy="11.4" r="1.2" fill="{ln}"/>')
-        boca = (f'<ellipse cx="12" cy="16" rx="2" ry="1.6" fill="{ln}"/>'
-                '<path d="M5.6 15.5l1.4-1M18.4 15.5l-1.4-1" stroke="#7cc4f2" stroke-width="1" stroke-linecap="round"/>')
-    mej = "" if n == "A" else ('<circle cx="6.6" cy="13.4" r="1.5" fill="#ff9fb2" opacity=".55"/>'
-                               '<circle cx="17.4" cy="13.4" r="1.5" fill="#ff9fb2" opacity=".55"/>')
-    copo = ('<g transform="translate(17.5 3.2) scale(.32)"><circle cx="12" cy="12" r="11" fill="#fff" stroke="#7cc4f2" stroke-width="2"/>'
-            '<path d="M12 4v16M5 8l14 8M19 8L5 16" stroke="#2f7fc1" stroke-width="2.4" stroke-linecap="round"/></g>') if n == "A" else ""
-    return (f'<svg width="{s}" height="{s}" viewBox="0 0 24 24" style="overflow:visible;flex:none">'
-            f'<defs><radialGradient id="{gid}" cx="38%" cy="30%" r="75%"><stop offset="0" stop-color="#fff"/>'
-            f'<stop offset=".25" stop-color="{c1}"/><stop offset="1" stop-color="{c2}"/></radialGradient></defs>'
-            '<ellipse cx="12" cy="22.6" rx="7" ry="1.3" fill="#1f3a68" opacity=".12"/>'
-            f'<circle cx="12" cy="12" r="10" fill="url(#{gid})" stroke="{ln}" stroke-width=".9"/>'
-            '<ellipse cx="8.6" cy="6.4" rx="3" ry="1.6" fill="#fff" opacity=".75" transform="rotate(-25 8.6 6.4)"/>'
-            f'{mej}{ojos}{boca}{copo}</svg>')
+    """Ícono 3D del nivel de riesgo: luna despejada, frío o hielo."""
+    from iconos3d import icono
+    return icono({"B": "luna", "M": "frio", "A": "hielo"}[n], s)
 
 
 def chips_riesgo(niveles, s=22):

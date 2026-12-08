@@ -140,8 +140,9 @@ class Modelo:
         mezcla = MODELS / "mezcla.json"
         if mezcla.exists():
             m = json.loads(mezcla.read_text())
-            self.partes = [(m["peso_gfs"], _Ensamble(MODELS / "gfs", grid, dem_t, terreno)),
-                           (1 - m["peso_gfs"], _Ensamble(MODELS / "clim", grid, dem_t, terreno))]
+            w = np.asarray(m["peso_gfs"], dtype=np.float32)   # un peso o uno por variable (RH, T, U, V)
+            self.partes = [(w, _Ensamble(MODELS / "gfs", grid, dem_t, terreno)),
+                           (1 - w, _Ensamble(MODELS / "clim", grid, dem_t, terreno))]
         else:
             self.partes = [(1.0, _Ensamble(MODELS, grid, dem_t, terreno))]
 

@@ -16,6 +16,7 @@ import streamlit as st
 
 import relieve
 import ui
+import ui2
 
 
 def html(x):
@@ -44,11 +45,19 @@ ORDEN_RIESGO = ["hielo", "calzada", "neblina", "viento"]
 st.set_page_config(page_title="Unblur Vía", page_icon="🚌", layout="wide", initial_sidebar_state="collapsed")
 st.markdown("""<style>
 @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&family=Inter:wght@400;600;700;800&display=swap');
-[data-testid="stAppViewContainer"] {background: linear-gradient(180deg,#cfe5fb 0%,#e4f0fd 45%,#f3f8ff 100%);}
+[data-testid="stAppViewContainer"] {background: #e8ebfb;}
+.st-key-horario {background:#fff; border-radius:24px; padding:12px 16px 10px 16px; box-shadow:0 8px 24px rgba(20,28,72,.06);}
+.st-key-tarjeta {background:#3d5af1; border-radius:24px; padding:16px 18px; overflow:hidden;}
+.st-key-tarjeta div.stButton > button {border-radius:999px !important; min-height:40px;}
+.st-key-tarjeta div.stButton > button[kind="primary"] {background:#fff !important; color:#141c48 !important; border:none !important; box-shadow:none !important;}
+.st-key-tarjeta div.stButton > button[kind="secondary"] {background:transparent !important; color:#fff !important; border:2px solid #fff !important;}
+.st-key-rutas [data-testid="stButtonGroup"] button {border-radius:999px !important; background:#fff; border:none; min-height:38px !important; padding:2px 18px !important;}
+.st-key-horario [data-testid="stButtonGroup"] button {min-height:30px !important; padding:0 10px !important; font-size:13px !important;}
+.st-key-horario [data-testid="stSelectbox"] div[data-baseweb="select"] > div {min-height:32px; border-radius:10px;}
 [data-testid="stHeader"] {background: transparent;}
 [data-testid="stSidebar"], [data-testid="collapsedControl"] {display: none;}
 .block-container {padding-top: 0.7rem; padding-bottom: 0.4rem; max-width: 1340px;}
-[data-testid="stVerticalBlock"] {gap: 0.55rem;}
+[data-testid="stVerticalBlock"] {gap: 0.5rem;}
 [data-testid="stButtonGroup"] button {min-height: 34px !important; padding: 2px 12px !important;}
 html, body, p, span, div, label, button {font-family: Inter, -apple-system, system-ui, sans-serif;}
 [data-testid="stButtonGroup"] button {border-radius: 12px !important; font-weight: 700 !important;}
@@ -155,13 +164,13 @@ base = (ini + timedelta(hours=2)).replace(minute=0)
 base = base.replace(hour=18) if base.hour <= 18 else (base + timedelta(days=1)).replace(hour=18)
 actualizado = f"GFS {fecha_txt(ini)} {ini.strftime('%H:%M')}" + (" (guardado, sin conexión)" if aviso else "")
 
-c0, c1, c2 = st.columns([1.05, 3.4, 1], vertical_alignment="center")
+c0, c1, c2 = st.columns([0.95, 3.5, 1], vertical_alignment="center")
 with c0:
-    html(ui.marca())
+    html(ui2.marca())
 with c2:
-    with st.popover("Fuente de datos", use_container_width=True):
+    with st.popover(f"{fecha_txt(base)} · GFS {ini:%H:%M}" + (" · guardado" if aviso else ""), use_container_width=True):
         st.radio("Pronóstico", list(FUENTES), key="fuente", label_visibility="collapsed")
-with c1:
+with c1, st.container(key="rutas"):
     ruta = st.segmented_control("Ruta", list(RUTAS_TXT), format_func=lambda r: RUTAS_TXT[r], default="Lima-Huaraz",
                                 label_visibility="collapsed", key="ruta") or "Lima-Huaraz"
 r_ruta = rutas[rutas.ruta == ruta].sort_values("orden")
@@ -180,7 +189,7 @@ nivel_sal = {s: V.peor(v)["n"] for s, v in viajes}
 mejor = min(nivel_sal.values(), key="BMA".index)
 inicio_v = next(s for s, n in nivel_sal.items() if n == mejor)
 ventana = [inicio_v]
-while len(ventana) < 3 and nivel_sal.get(ventana[-1] + timedelta(hours=1)) == mejor:
+while len(ventana) < 4 and nivel_sal.get(ventana[-1] + timedelta(hours=1)) == mejor:
     ventana.append(ventana[-1] + timedelta(hours=1))
 if mejor == "B":
     titulo = (f"Sal entre las {ventana[0]:%H:%M} y las {ventana[-1]:%H:%M}." if len(ventana) > 1
@@ -204,10 +213,10 @@ else:
     motivo = ui.NOMBRE_RIESGO[pts[0]["principal"]]
     rango = (f"entre las {bloque[0]:%H:%M} y las {bloque[-1]:%H:%M}" if len(bloque) > 1 else f"a las {bloque[0]:%H:%M}")
     cruce = (f"de {horas[0]:%H:%M} a {horas[-1]:%H:%M}" if len(horas) > 1 else f"a las {horas[0]:%H:%M}")
-    aviso_txt = f"Si sales {rango}, cruzarías {p0} {cruce}, con posible {motivo}."
+    aviso_txt = f"Si partes {rango}, cruzarás {p0} {cruce}, con posible {motivo}."
     aviso_n = peor_n
 
-BLOQUES = {"Noche · 18 a 00 h": 18, "Madrugada · 01 a 07 h": 1, "Día · 08 a 14 h": 8}
+BLOQUES = {"🌙 Noche": 18, "🌄 Madrugada": 1, "☀️ Día": 8}
 def bloque_de(s):
     return next(k for k, h in BLOQUES.items() if (s.hour - h) % 24 < 7)
 horas_ok = [s for s, _ in viajes]
@@ -227,38 +236,67 @@ def selector(clave, opciones, defecto):
 
 # --- Pantallas ----------------------------------------------------------------------
 if st.session_state.vista == "inicio":
-    caras = [(s.strftime("%H:%M"), nivel_sal[s], s in ventana) for s, _ in viajes]
-    izq, der = st.columns([2.05, 1], gap="medium")
-    with izq:
-        html(ui.hero(RUTAS_TXT[ruta], titulo, aviso_txt, aviso_n, caras,
-                     ui.ilustracion(nombre(paso_alto.punto), int(paso_alto.altitud_m)),
-                     f"Salidas desde {fecha_txt(base)} · {actualizado}"))
-        cb, cs = st.columns([1.25, 2.6], vertical_alignment="center")
+    tabla_horas = horas_bloque(st.session_state.get("bloque", list(BLOQUES)[0])) or horas_ok[:7]
+    defecto = ventana[0] if ventana[0] in tabla_horas else tabla_horas[0]
+    sel = st.session_state.get(f"sal_inicio_{st.session_state.get('bloque')}") or defecto
+    if sel not in tabla_horas:
+        sel = defecto
+    v = dict(viajes)[sel]
+    alto = max(v, key=lambda d: d["alt"])
+
+    def noche(s):
+        h = (s + timedelta(minutes=int(paso_alto.min_desde_origen))).hour
+        return h >= 18 or h < 6
+
+    fichas = "".join(ui2.ficha(s.strftime("%H:%M"), nivel_sal[s], V.peor(dict(viajes)[s])["principal"], s == sel, noche(s))
+                     for s in tabla_horas)
+    if mejor == "B":
+        ta, tb = "Parte entre las", (f"{ventana[0]:%H:%M} y {ventana[-1]:%H:%M}" if len(ventana) > 1 else f"{ventana[0]:%H:%M}")
+        if len(ventana) == 1:
+            ta = "Parte a las"
+        cruces = [next(d for d in dict(viajes)[s] if d["alt"] == alto["alt"]) for s in ventana]
+        tmin = min(c["t"] for c in cruces)
+        porque = (f"{alto['punto']} ({alto['alt']} m) es el punto crítico. Partiendo en esa ventana lo cruzas entre las "
+                  f"{cruces[0]['hhmm']} y las {cruces[-1]['hhmm']}, con {tmin:.1f} °C como mínimo y sin alertas.")
+    else:
+        ta, tb = "Menor riesgo:", f"{ventana[0]:%H:%M}"
+        porque = f"Ninguna salida evita el riesgo en {alto['punto']}. Esta es la de menor riesgo; coordina con la base antes de salir."
+    llega = v[-1]["paso"]
+    hero = None
+    hero_args = (f"Ventana segura · salidas desde {RUTAS_TXT[ruta].split(' → ')[0]} · {fecha_txt(base)} · {actualizado}",
+                    ta, tb, aviso_txt, aviso_n, fichas, porque)
+    svg, marcas, lima = ui2.paisaje(RUTAS_TXT[ruta].split(" → ")[0], sel.strftime("%H:%M"), alto["punto"], alto["alt"],
+                              f"{alto['hhmm']} · {alto['t']:.1f} °C · {estado(alto)}", v[-1]["punto"], llega.strftime("%H:%M"))
+    html(ui2.hero(*hero_args, lima=lima)(svg, marcas))
+
+    izq, der = st.columns([2.45, 1], gap="medium")
+    with izq, st.container(key="horario"):
+        ct, cb, cs = st.columns([0.85, 1, 2.9], vertical_alignment="center")
+        with ct:
+            html('<span style="font-family:Poppins,sans-serif;font-weight:700;font-size:18px;color:#141c48;white-space:nowrap">Elige tu salida</span>')
         with cb:
             b = st.selectbox("Salidas", list(BLOQUES), key="bloque", label_visibility="collapsed")
         tabla_horas = horas_bloque(b) or horas_ok[:7]
-        defecto = ventana[0] if ventana[0] in tabla_horas else tabla_horas[0]
         with cs:
-            sel = selector(f"sal_inicio_{b}", tabla_horas, defecto)
-        filas = []
+            sel = selector(f"sal_inicio_{b}", tabla_horas, sel if sel in tabla_horas else tabla_horas[0])
+        filas = ""
         for s in tabla_horas:
-            v = dict(viajes)[s]
+            vv = dict(viajes)[s]
             dia = DIAS[s.weekday()] if s.date() != base.date() else ""
-            filas.append((s.strftime("%H:%M"), dia, [(d["hhmm"], d["n"], d["principal"]) for d in v]))
-        html(ui.tabla_salidas([d["punto"] for d in viajes[0][1]], filas, sel.strftime("%H:%M")))
-    with der:
+            filas += ui2.fila_viaje(s.strftime("%H:%M"), dia, vv[-1]["hhmm"],
+                                    [(d["hhmm"], d["n"], d["principal"]) for d in vv], s == sel, noche(s))
+        html(ui2.horario([d["punto"] for d in v], filas))
+    with der, st.container(key="tarjeta"):
         v = dict(viajes)[sel]
-        n = V.peor(v)["n"]
-        p = V.peor(v)
-        if n == "B":
-            frio = min(v, key=lambda d: d["t"])
-            ver = f"Buena hora para salir: {frio['punto']} a las {frio['hhmm']} con {frio['t']:.1f} °C."
-        else:
-            ver = f"{'Precaución' if n == 'M' else 'Mejor no salir a esta hora'}: {ui.NOMBRE_RIESGO[p['principal']]} en {p['punto']} a las {p['hhmm']}."
-        llegada = v[-1]["paso"]
-        lleg = f"a {v[-1]['punto']} {llegada:%H:%M}" + (f" ({DIAS[llegada.weekday()]})" if llegada.date() != sel.date() else "")
-        html(ui.panel_salida(sel.strftime("%H:%M"), lleg, n, ver,
-                                [(d["punto"], d["hhmm"], d["t"], estado(d), d["n"]) for d in v]))
+        vg = Vg.puntos(sel)
+        frio = min(v, key=lambda d: d["t"])
+        g = next(d for d in vg if d["punto"] == frio["punto"])
+        llega = v[-1]["paso"]
+        dur = llega - sel
+        lleg = (f"Llega a {v[-1]['punto']} a las {llega:%H:%M}" + (f" del {DIAS[llega.weekday()]}" if llega.date() != sel.date() else "")
+                + f" · {dur.seconds // 3600} h {dur.seconds % 3600 // 60:02d}")
+        html(ui2.tarjeta(sel.strftime("%H:%M"), lleg, V.peor(v)["n"], f"{frio['punto']} {frio['hhmm']}", frio["t"], g["t"],
+                         g["t"] - frio["t"], frio["punto"]))
         st.session_state.salida = sel
         if st.button("Ver el mapa del viaje", type="primary", use_container_width=True):
             st.session_state.vista = "mapa"; st.rerun()
@@ -294,9 +332,9 @@ elif st.session_state.vista == "mapa":
                                     f"Lo más frío: {frio['punto']} {frio['t']:.1f} °C."])
             else:
                 guia = ("#d0335c" if p["n"] == "A" else "#b9790a",
-                        [f"¡Ojo! Si sales a las {sel:%H:%M},", f"pasas {p['punto']} a las {p['hhmm']}",
+                        [f"¡Ojo! Si partes a las {sel:%H:%M},", f"pasas {p['punto']} a las {p['hhmm']}",
                          f"con {p['t']:.1f} °C: {ui.NOMBRE_RIESGO[p['principal']]}.",
-                         f"Mejor sal a las {ventana[0]:%H:%M}." if mejor == "B" else "Coordina con la base."])
+                         f"Mejor parte a las {ventana[0]:%H:%M}." if mejor == "B" else "Coordina con la base."])
         else:
             no_ve = [a["punto"] for a, b in zip(vu, vg) if "BMA".index(b["n"]) < "BMA".index(a["n"])]
             falsa = [a["punto"] for a, b in zip(vu, vg) if "BMA".index(b["n"]) > "BMA".index(a["n"])]
