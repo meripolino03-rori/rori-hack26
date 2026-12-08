@@ -1,0 +1,18 @@
+ruta,orden,punto,lat,lon,altitud_m,min_desde_origen,tipo,fuente
+Lima-Huaraz,1,Conococha (paso),-10.12,-77.28,4050,360,paso,Aproximado: pendiente verificar coordenadas y tiempo de viaje
+Lima-Huaraz,2,Puente Collota / Sahuay,-9.93,-77.36,3700,385,tramo,Aproximado: pendiente verificar
+Lima-Huaraz,3,Pachacoto (km 153 aprox.),-9.85,-77.40,3650,400,tramo,Aproximado: pendiente verificar
+Lima-Huaraz,4,Catac,-9.80,-77.43,3566,410,pueblo,Altitud según El Peruano
+Lima-Huaraz,5,Recuay,-9.72,-77.45,3400,425,pueblo,Aproximado: pendiente verificar
+Lima-Huaraz,6,Huaraz,-9.53,-77.53,3052,460,destino,Aproximado: pendiente verificar
+Huaraz-Chavin,1,Huaraz,-9.53,-77.53,3052,0,origen,Aproximado: pendiente verificar
+Huaraz-Chavin,2,Catac,-9.80,-77.43,3566,45,pueblo,Altitud según El Peruano
+Huaraz-Chavin,3,Laguna Querococha,-9.72,-77.33,3980,75,tramo,Aproximado: pendiente verificar
+Huaraz-Chavin,4,Tunel Kahuish (paso),-9.66,-77.30,4516,95,paso,Aproximado: pendiente verificar
+Huaraz-Chavin,5,Chavin de Huantar,-9.59,-77.18,3150,150,destino,Aproximado: pendiente verificar
+Huaraz-Chacas,1,Huaraz,-9.53,-77.53,3052,0,origen,Aproximado: pendiente verificar
+Huaraz-Chacas,2,Carhuaz,-9.28,-77.65,2640,45,pueblo,Aproximado: pendiente verificar
+Huaraz-Chacas,3,Tunel Punta Olimpica (paso),-9.13,-77.48,4736,150,paso,Aproximado: pendiente verificar
+Huaraz-Chacas,4,Chacas,-9.16,-77.37,3360,210,destino,Aproximado: pendiente verificar
+Huaraz-Casma,1,Huaraz,-9.53,-77.53,3052,0,origen,Aproximado: pendiente verificar
+Huaraz-Casma,2,Punta Callan (paso),-9.48,-77.72,4225,60,paso,Aproximado: pendiente verificar
