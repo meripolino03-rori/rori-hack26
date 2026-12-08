@@ -71,16 +71,25 @@ def cara(n, s=32):
     return icono({"B": "luna", "M": "frio", "A": "hielo"}[n], s)
 
 
-def chips_riesgo(niveles, s=22):
-    """niveles: dict hielo/calzada/neblina/viento -> B/M/A"""
+ICONO3D = {"hielo": "hielo", "calzada": "frio", "neblina": "neblina", "viento": "viento"}
+
+
+def chips_riesgo(niveles, s=24):
+    """niveles: dict hielo/calzada/neblina/viento -> B/M/A. Íconos 3D; los que no tienen riesgo se ven apagados."""
+    from iconos3d import icono
+    fondo = {"B": "#f1f3fb", "M": "#fff1c7", "A": "#ffd9e1"}
+    borde = {"B": "#e3e7f5", "M": "#f8c22a", "A": "#ff5d7d"}
     return "".join(
-        f'<span title="{NOMBRE_RIESGO[k]}" style="display:flex;align-items:center;justify-content:center;width:{s}px;height:{s-2}px;'
-        f'border-radius:6px;background:{COL[niveles[k]][1]};border:1.3px solid {COL[niveles[k]][0]}">{ico(ICONOS[k], COL[niveles[k]][0], s-10)}</span>'
+        f'<span title="{NOMBRE_RIESGO[k]}: riesgo {TXT[niveles[k]]}" style="display:flex;align-items:center;justify-content:center;'
+        f'width:{s}px;height:{s}px;border-radius:8px;background:{fondo[niveles[k]]};border:1.5px solid {borde[niveles[k]]};'
+        f'{"opacity:.45;filter:grayscale(.6);" if niveles[k] == "B" else ""}">{icono(ICONO3D[k], s - 6)}</span>'
         for k in ICONOS)
 
 
-def leyenda(c="#3d5a8a", s=13):
-    return "".join(f'<span style="display:flex;align-items:center;gap:4px">{ico(ICONOS[k], c, s)}{NOMBRE_RIESGO[k].capitalize()}</span>'
+def leyenda(c="#3d5a8a", s=18):
+    from iconos3d import icono
+    return "".join(f'<span style="display:flex;align-items:center;gap:4px;background:#eef0f8;border-radius:999px;padding:2px 9px 2px 4px;'
+                   f'font-size:11px;font-weight:700;color:#141c48;white-space:nowrap">{icono(ICONO3D[k], s)}{NOMBRE_RIESGO[k].capitalize()}</span>'
                    for k in ICONOS)
 
 
@@ -363,7 +372,7 @@ def lista_puntos(filas):
 <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:12px;font-weight:600;color:{c}">{t:+.1f} °C · {hr:.0f} %</span>
 <span style="display:flex;gap:3px">{chips_riesgo(nv)}</span></div></div></div>'''
     return (f'<div style="font-family:Inter,sans-serif">{out}<div style="display:flex;gap:10px;font-size:11px;color:#3d5a8a;font-weight:600;'
-            f'flex-wrap:wrap;margin-top:8px">{leyenda(s=12)}</div></div>')
+            f'flex-wrap:wrap;margin-top:8px">{leyenda()}<span style="font-size:10.5px;color:#6b739a;width:100%">Ícono de color = hay riesgo · gris = sin riesgo</span></div></div>')
 
 
 def telefono(ruta_txt, fecha_txt, salida, resumen, resumen_nivel, pasos, alerta):

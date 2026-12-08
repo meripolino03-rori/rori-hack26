@@ -49,7 +49,11 @@ st.markdown("""<style>
 .st-key-horario {background:#fff; border-radius:24px; padding:12px 16px 10px 16px; box-shadow:0 8px 24px rgba(20,28,72,.06);}
 .st-key-tarjeta {background:#3d5af1; border-radius:24px; padding:16px 18px; overflow:hidden;}
 .st-key-tarjeta div.stButton > button {border-radius:999px !important; min-height:40px;}
-.st-key-tarjeta div.stButton > button[kind="primary"] {background:#fff !important; color:#141c48 !important; border:none !important; box-shadow:none !important;}
+.st-key-tarjeta div.stButton > button[kind="primary"] {background:#f8c22a !important; color:#141c48 !important; border:none !important; box-shadow:0 4px 0 #d9a300 !important; font-weight:800 !important; font-size:16px !important; min-height:46px !important;}
+.st-key-tarjeta div.stButton > button[kind="primary"]:hover {background:#ffd34d !important;}
+.st-key-tarjeta div.stButton > button[kind="primary"] p {font-weight:800 !important; font-size:16px !important;}
+.st-key-plancard {background:#fff; border-radius:24px; padding:18px 22px; box-shadow:0 8px 24px rgba(20,28,72,.06);}
+.st-key-plancard [data-testid="stButtonGroup"] button {border-radius:999px !important; min-height:32px !important;}
 .st-key-tarjeta div.stButton > button[kind="secondary"] {background:transparent !important; color:#fff !important; border:2px solid #fff !important;}
 .st-key-rutas [data-testid="stButtonGroup"] button {border-radius:999px !important; background:#fff; border:none; min-height:38px !important; padding:2px 18px !important;}
 .st-key-horario [data-testid="stButtonGroup"] button {min-height:30px !important; padding:0 10px !important; font-size:13px !important;}
@@ -310,7 +314,7 @@ if st.session_state.vista == "inicio":
         html(ui2.tarjeta(sel.strftime("%H:%M"), lleg, V.peor(v)["n"], f"{frio['punto']} {frio['hhmm']}", frio["t"], g["t"],
                          g["t"] - frio["t"], frio["punto"]))
         st.session_state.salida = sel
-        if st.button("Ver el mapa del viaje", type="primary", use_container_width=True):
+        if st.button("Ver el mapa del viaje  →", type="primary", use_container_width=True):
             st.session_state.vista = "mapa"; st.rerun()
         if st.button("Plan para el conductor (sin señal)", type="secondary", use_container_width=True):
             st.session_state.vista = "plan"; st.rerun()
@@ -374,36 +378,63 @@ elif st.session_state.vista == "mapa":
             st.pydeck_chart(relieve.deck(static, temp[vista][k], v), height=560, use_container_width=True)
 
 else:  # plan para el conductor
-    sel = st.session_state.get("salida", ventana[0])
-    v = dict(viajes).get(sel) or viajes[0][1]
-    p = V.peor(v)
-    if p["n"] == "B":
-        frio = min(v, key=lambda d: d["t"])
-        resumen = f"Todo el tramo en riesgo bajo. Lo más frío: {frio['punto']} a las {frio['hhmm']}, {frio['t']:.0f} °C."
-    else:
-        resumen = f"Cuidado: {ui.NOMBRE_RIESGO[p['principal']]} en {p['punto']} ({p['hhmm']})."
-    pasos = []
-    for k, d in enumerate(v):
-        nota = "Punto más alto" + f" ({d['alt']} m)" if d["alt"] == max(x["alt"] for x in v) else ""
-        pasos.append((d["punto"], d["hhmm"], d["n"], f"{d['t']:.0f} °C · {estado(d)}", nota))
-    alerta = None
-    if aviso_n != "B" and sel not in [s for s in nivel_sal if nivel_sal[s] == peor_n]:
-        alerta = aviso_txt + " Avisa a la base antes de cambiar la hora."
-    tel = ui.telefono(RUTAS_TXT[ruta], fecha_txt(sel), sel.strftime("%H:%M"), resumen, p["n"], pasos, alerta)
-    izq, der = st.columns([1, 1.1], gap="large")
+    izq, der = st.columns([1, 1.45], gap="large")
+    with der, st.container(key="plancard"):
+        html('<div style="font-family:Poppins,sans-serif;font-weight:700;font-size:24px;color:#141c48">Plan del conductor</div>'
+             '<div style="font-size:14px;color:#3a4373;margin-top:2px">Lo envía el jefe de operaciones antes de salir. '
+             'El conductor lo guarda en el celular y <b>lo abre sin señal</b> en la puna.</div>')
+        horas_plan = horas_bloque(st.session_state.get("bloque", list(BLOQUES)[0])) or horas_ok[:7]
+        actual = st.session_state.get("salida", ventana[0])
+        sel = st.segmented_control("Salida", horas_plan, format_func=lambda s: s.strftime("%H:%M"),
+                                   default=actual if actual in horas_plan else horas_plan[0], key="sal_plan",
+                                   label_visibility="collapsed") or (actual if actual in horas_plan else horas_plan[0])
+        st.session_state.salida = sel
+        v = dict(viajes).get(sel) or viajes[0][1]
+        p = V.peor(v)
+        llega = v[-1]["paso"]
+        dur = llega - sel
+        badge = {"B": ("#e3f6ea", "#1f7a4a", "Sin alertas"), "M": ("#fff1c7", "#7a5a00", "Riesgo medio"), "A": ("#ffd9e1", "#a3173d", "Riesgo alto")}[p["n"]]
+        tile = lambda k, v_, extra="": (f'<div style="background:#f3f5fd;border-radius:14px;padding:10px 12px;{extra}">'
+                                        f'<div style="font-size:11px;font-weight:800;letter-spacing:1px;color:#6b739a">{k}</div>'
+                                        f'<div style="font-family:Poppins,sans-serif;font-weight:700;font-size:20px;color:#141c48">{v_}</div></div>')
+        paso_n = lambda n, t, d: (f'<div style="display:flex;gap:10px;align-items:flex-start"><span style="flex:none;width:26px;height:26px;border-radius:50%;'
+                                  f'background:#3d5af1;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center">{n}</span>'
+                                  f'<div><b style="color:#141c48">{t}</b><div style="font-size:12.5px;color:#6b739a">{d}</div></div></div>')
+        html(f'''<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:4px 0 12px;font-family:Inter,sans-serif">
+{tile("SALIDA", sel.strftime("%H:%M"))}{tile("LLEGADA", llega.strftime("%H:%M") + ("<span style='font-size:12px;color:#6b739a'> " + DIAS[llega.weekday()] + "</span>" if llega.date() != sel.date() else ""))}
+{tile("DURACIÓN", f"{dur.seconds // 3600} h {dur.seconds % 3600 // 60:02d}")}
+<div style="background:{badge[0]};border-radius:14px;padding:10px 12px"><div style="font-size:11px;font-weight:800;letter-spacing:1px;color:{badge[1]}">RIESGO</div>
+<div style="font-family:Poppins,sans-serif;font-weight:700;font-size:18px;color:{badge[1]}">{badge[2]}</div></div></div>
+<div style="font-size:12px;font-weight:800;letter-spacing:1.2px;color:#6b739a;margin-bottom:8px">CÓMO ENVIARLO</div>
+<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;font-family:Inter,sans-serif;font-size:13.5px">
+{paso_n(1, "Guarda el plan", "Se descarga una página que abre sin internet.")}
+{paso_n(2, "Envíalo al conductor", "Por WhatsApp, como archivo o como texto.")}
+{paso_n(3, "Ábrelo en la ruta", "Funciona sin señal en la puna.")}</div>''')
+        if p["n"] == "B":
+            frio = min(v, key=lambda d: d["t"])
+            resumen = f"Todo el tramo en riesgo bajo. Lo más frío: {frio['punto']} a las {frio['hhmm']}, {frio['t']:.0f} °C."
+        else:
+            resumen = f"Cuidado: {ui.NOMBRE_RIESGO[p['principal']]} en {p['punto']} ({p['hhmm']})."
+        pasos = []
+        for d in v:
+            nota = f"Punto más alto ({d['alt']} m)" if d["alt"] == max(x["alt"] for x in v) else ""
+            pasos.append((d["punto"], d["hhmm"], d["n"], f"{d['t']:.0f} °C · {estado(d)}", nota))
+        alerta = None
+        if aviso_n != "B" and sel not in [s for s in nivel_sal if nivel_sal[s] == peor_n]:
+            alerta = aviso_txt + " Avisa a la base antes de cambiar la hora."
+        tel = ui.telefono(RUTAS_TXT[ruta], fecha_txt(sel), sel.strftime("%H:%M"), resumen, p["n"], pasos, alerta)
+        b1, b2 = st.columns(2)
+        with b1:
+            st.download_button("Guardar plan (abre sin señal)", ui.pagina_offline(tel, "Plan de viaje · Unblur Vía"),
+                               file_name=f"plan_{ruta}_{sel:%Y%m%d_%H%M}.html", mime="text/html", type="primary",
+                               use_container_width=True)
+        with b2:
+            if st.button("← Volver al horario", type="secondary", use_container_width=True):
+                st.session_state.vista = "inicio"; st.rerun()
+        with st.expander("Mensaje para WhatsApp (copiar y pegar)"):
+            st.code(plan_offline(tabla_u, rutas, ruta, sel, th), language=None, wrap_lines=True)
     with izq:
         html(tel)
-    with der:
-        st.markdown("### Plan del conductor")
-        st.markdown("El jefe de operaciones lo envía antes de salir. El conductor lo guarda en el celular "
-                    "y **lo puede abrir sin señal** en la puna.")
-        st.download_button("Guardar plan (abre sin señal)", ui.pagina_offline(tel, "Plan de viaje · Unblur Vía"),
-                           file_name=f"plan_{ruta}_{sel:%Y%m%d_%H%M}.html", mime="text/html", type="primary",
-                           use_container_width=True)
-        with st.expander("Mensaje para WhatsApp"):
-            st.code(plan_offline(tabla_u, rutas, ruta, sel, th), language=None, wrap_lines=True)
-        if st.button("← Volver al horario", type="secondary", use_container_width=True):
-            st.session_state.vista = "inicio"; st.rerun()
 
 st.markdown('<div class="pie">Es un pronóstico, no una garantía. Confirma el estado de la vía antes de salir. '
             'Modelo Unblur (3 km) entrenado en la Hackathon IA PUCP 2026 sobre GFS de Open-Meteo.</div>',
