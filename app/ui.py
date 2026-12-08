@@ -40,7 +40,7 @@ def imgs(html):
         i = j
     return "".join(out)
 
-AZUL, TINTA, GRIS = "#3d5af1", "#141c48", "#6b739a"
+AZUL, TINTA, GRIS = "#1f56e0", "#23262e", "#6b7080"
 COL = {"B": ("#2f8a5b", "#e3f5ea"), "M": ("#b9790a", "#fff2d6"), "A": ("#d0335c", "#ffe3ea")}
 TXT = {"B": "bajo", "M": "medio", "A": "alto"}
 LETRA = {"BAJO": "B", "MEDIO": "M", "ALTO": "A"}
@@ -53,7 +53,7 @@ CAL = '<path d="M5 21L9 4M19 21L15 4"/><path d="M10.5 12.5h3M12 11v3"/>'
 ICONOS = {"hielo": COPO, "calzada": CAL, "neblina": NIEB, "viento": VIEN}
 NOMBRE_RIESGO = {"hielo": "hielo", "calzada": "escarcha en calzada", "neblina": "neblina", "viento": "viento fuerte"}
 
-GLASS = "background:#ffffff;border:none;box-shadow:0 8px 24px rgba(20,28,72,.06);border-radius:24px"
+GLASS = "background:#ffffff;border:none;box-shadow:0 8px 24px rgba(35,38,46,.06);border-radius:24px"
 TOLDO = ""
 
 
@@ -78,7 +78,7 @@ def chips_riesgo(niveles, s=24):
     """niveles: dict hielo/calzada/neblina/viento -> B/M/A. Íconos 3D; los que no tienen riesgo se ven apagados."""
     from iconos3d import icono
     fondo = {"B": "#f1f3fb", "M": "#fff1c7", "A": "#ffd9e1"}
-    borde = {"B": "#e3e7f5", "M": "#f8c22a", "A": "#ff5d7d"}
+    borde = {"B": "#e3e7f5", "M": "#ffc247", "A": "#ff6a5c"}
     return "".join(
         f'<span title="{NOMBRE_RIESGO[k]}: riesgo {TXT[niveles[k]]}" style="display:flex;align-items:center;justify-content:center;'
         f'width:{s}px;height:{s}px;border-radius:8px;background:{fondo[niveles[k]]};border:1.5px solid {borde[niveles[k]]};'
@@ -88,13 +88,13 @@ def chips_riesgo(niveles, s=24):
 
 def leyenda(c="#3d5a8a", s=18):
     from iconos3d import icono
-    return "".join(f'<span style="display:flex;align-items:center;gap:4px;background:#eef0f8;border-radius:999px;padding:2px 9px 2px 4px;'
-                   f'font-size:11px;font-weight:700;color:#141c48;white-space:nowrap">{icono(ICONO3D[k], s)}{NOMBRE_RIESGO[k].capitalize()}</span>'
+    return "".join(f'<span style="display:flex;align-items:center;gap:4px;background:#ece9e2;border-radius:999px;padding:2px 9px 2px 4px;'
+                   f'font-size:11px;font-weight:700;color:#23262e;white-space:nowrap">{icono(ICONO3D[k], s)}{NOMBRE_RIESGO[k].capitalize()}</span>'
                    for k in ICONOS)
 
 
 def marca():
-    return '''<div style="display:inline-flex;align-items:center;gap:8px;padding:6px 30px 6px 12px;background:linear-gradient(90deg,#2f62c9,#5b8fe6);color:#fff;
+    return '''<div style="display:inline-flex;align-items:center;gap:8px;padding:6px 30px 6px 12px;background:linear-gradient(90deg,#1f56e0,#5b8fe6);color:#fff;
 font-family:Poppins,sans-serif;font-size:19px;font-weight:600;white-space:nowrap;clip-path:polygon(0 0,100% 0,90% 50%,100% 100%,0 100%)">
 <svg width="28" height="21" viewBox="0 0 34 26"><rect x="1" y="3" width="28" height="16" rx="5" fill="#fff"/><rect x="4" y="6" width="7" height="6" rx="1.5" fill="#5b8fe6"/>
 <rect x="13" y="6" width="7" height="6" rx="1.5" fill="#5b8fe6"/><rect x="22" y="6" width="5" height="6" rx="1.5" fill="#5b8fe6"/>
@@ -110,7 +110,7 @@ def ilustracion(paso, alt):
 <path d="M0,215 C90,190 160,205 230,196 C300,188 360,200 420,190 L420,260 L0,260 Z" fill="#a7d3a6"/>
 <path d="M0,240 C120,226 220,232 420,214" fill="none" stroke="#f3e3c0" stroke-width="14" stroke-linecap="round"/>
 <path d="M0,240 C120,226 220,232 420,214" fill="none" stroke="#d9bd85" stroke-width="2" stroke-dasharray="10 10"/>
-<g transform="translate(120 196)"><rect x="0" y="6" width="74" height="30" rx="8" fill="#2f62c9"/><rect x="6" y="11" width="14" height="10" rx="2" fill="#e8f2ff"/>
+<g transform="translate(120 196)"><rect x="0" y="6" width="74" height="30" rx="8" fill="#1f56e0"/><rect x="6" y="11" width="14" height="10" rx="2" fill="#e8f2ff"/>
 <rect x="24" y="11" width="14" height="10" rx="2" fill="#e8f2ff"/><rect x="42" y="11" width="14" height="10" rx="2" fill="#e8f2ff"/>
 <rect x="60" y="11" width="10" height="14" rx="2" fill="#fff6d6"/><circle cx="18" cy="37" r="6" fill="#1f3a68"/><circle cx="56" cy="37" r="6" fill="#1f3a68"/>
 <path d="M74,22 L110,14 L110,30 Z" fill="#fff6d6" opacity="0.7"/></g>
@@ -121,7 +121,7 @@ def ilustracion(paso, alt):
 
 
 def hero(ruta_txt, titulo, aviso, aviso_nivel, caras, ilus, info=""):
-    c = COL[aviso_nivel][0] if aviso_nivel != "B" else "#1f6b45"
+    c = COL[aviso_nivel][0] if aviso_nivel != "B" else "#3e4452"
     icono = ico(COPO if aviso_nivel != "B" else '<path d="M5 12l5 5L20 7"/>', c, 16)
     tl = ""
     for k, (hh, n, ven) in enumerate(caras):
@@ -233,7 +233,7 @@ def _puya(x, y):
 
 
 def _bus(x, y):
-    return (f'<g transform="translate({x} {y})"><ellipse cx="0" cy="13" rx="22" ry="3" fill="#000" opacity=".15"/><rect x="-22" y="-10" width="44" height="20" rx="6" fill="#2f62c9"/>'
+    return (f'<g transform="translate({x} {y})"><ellipse cx="0" cy="13" rx="22" ry="3" fill="#000" opacity=".15"/><rect x="-22" y="-10" width="44" height="20" rx="6" fill="#1f56e0"/>'
             '<rect x="-18" y="-6" width="9" height="7" rx="1.5" fill="#e8f2ff"/><rect x="-6" y="-6" width="9" height="7" rx="1.5" fill="#e8f2ff"/>'
             '<rect x="6" y="-6" width="9" height="7" rx="1.5" fill="#e8f2ff"/><circle cx="-12" cy="11" r="4" fill="#1f3a68"/><circle cx="12" cy="11" r="4" fill="#1f3a68"/></g>')
 
@@ -259,7 +259,7 @@ def _guia(x, y):
 <circle cx="-5" cy="2" r="1.8" fill="#3a2a1e"/><circle cx="6" cy="2" r="1.8" fill="#3a2a1e"/>
 <path d="M-4,9 Q1,13 6,9" stroke="#3a2a1e" stroke-width="1.6" fill="none" stroke-linecap="round"/>
 <circle cx="-9" cy="7" r="2.6" fill="#e77b7b" opacity=".5"/><circle cx="10" cy="7" r="2.6" fill="#e77b7b" opacity=".5"/>
-<path d="M-17,-2 Q-16,-22 0,-23 Q16,-22 17,-2 Z" fill="#d0335c"/><path d="M-17,-4 h34 v5 h-34z" fill="#2f62c9"/>
+<path d="M-17,-2 Q-16,-22 0,-23 Q16,-22 17,-2 Z" fill="#d0335c"/><path d="M-17,-4 h34 v5 h-34z" fill="#1f56e0"/>
 <path d="M-12,-12 h24" stroke="#f6d36b" stroke-width="2.4" stroke-dasharray="3 3"/><circle cx="0" cy="-25" r="4.5" fill="#f6d36b"/>
 <path d="M-17,0 L-19,16 L-14,16 Z M17,0 L19,16 L14,16 Z" fill="#d0335c"/></g>'''
 
@@ -372,7 +372,7 @@ def lista_puntos(filas):
 <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:12px;font-weight:600;color:{c}">{t:+.1f} °C · {hr:.0f} %</span>
 <span style="display:flex;gap:3px">{chips_riesgo(nv)}</span></div></div></div>'''
     return (f'<div style="font-family:Inter,sans-serif">{out}<div style="display:flex;gap:10px;font-size:11px;color:#3d5a8a;font-weight:600;'
-            f'flex-wrap:wrap;margin-top:8px">{leyenda()}<span style="font-size:10.5px;color:#6b739a;width:100%">Ícono de color = hay riesgo · gris = sin riesgo</span></div></div>')
+            f'flex-wrap:wrap;margin-top:8px">{leyenda()}<span style="font-size:10.5px;color:#6b7080;width:100%">Ícono de color = hay riesgo · gris = sin riesgo</span></div></div>')
 
 
 def telefono(ruta_txt, fecha_txt, salida, resumen, resumen_nivel, pasos, alerta):
@@ -392,9 +392,9 @@ def telefono(ruta_txt, fecha_txt, salida, resumen, resumen_nivel, pasos, alerta)
     rc, rf = COL[resumen_nivel]
     alerta_html = (f'<div style="background:#ffe3ea;border:1.6px solid #d0335c;border-radius:12px;padding:8px 10px;font-size:12.5px;'
                    f'font-weight:600;color:#a32748">{alerta}</div>') if alerta else ""
-    return f'''<div style="width:330px;max-width:100%;margin:0 auto;box-sizing:border-box;border-radius:40px;background:#141c48;padding:9px;box-shadow:0 24px 50px rgba(20,40,80,.3);font-family:Inter,sans-serif;color:{TINTA}">
-<div style="border-radius:34px;overflow:hidden;background:#e8ebfb;display:flex;flex-direction:column">
-<div style="margin-top:10px;padding:10px 14px;background:#141c48;color:#fff;display:flex;align-items:center;gap:8px;font-family:Poppins,sans-serif;font-weight:700;font-size:15px">{logo_html}Unblur Vía</div>
+    return f'''<div style="width:330px;max-width:100%;margin:0 auto;box-sizing:border-box;border-radius:40px;background:#23262e;padding:9px;box-shadow:0 24px 50px rgba(20,40,80,.3);font-family:Inter,sans-serif;color:{TINTA}">
+<div style="border-radius:34px;overflow:hidden;background:#f2efe9;display:flex;flex-direction:column">
+<div style="margin-top:10px;padding:10px 14px;background:#23262e;color:#fff;display:flex;align-items:center;gap:8px;font-family:Poppins,sans-serif;font-weight:700;font-size:15px">{logo_html}Unblur Vía</div>
 <div style="padding:10px 14px 6px;display:flex;flex-direction:column;gap:6px">
 <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-family:Poppins,sans-serif;font-weight:600;font-size:15px;color:{AZUL}">Plan de viaje</span>
 <span style="font-size:11px;font-weight:800;background:#e3f5ea;color:#2f8a5b;border:1.4px solid #2f8a5b;border-radius:999px;padding:2px 9px">✓ sin señal</span></div>

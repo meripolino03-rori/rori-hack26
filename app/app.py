@@ -45,19 +45,19 @@ ORDEN_RIESGO = ["hielo", "calzada", "neblina", "viento"]
 st.set_page_config(page_title="Unblur Vía", page_icon="🚌", layout="wide", initial_sidebar_state="collapsed")
 st.markdown("""<style>
 @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&family=Inter:wght@400;600;700;800&display=swap');
-[data-testid="stAppViewContainer"] {background: #e8ebfb;}
-.st-key-horario {background:#fff; border-radius:24px; padding:12px 16px 10px 16px; box-shadow:0 8px 24px rgba(20,28,72,.06);}
-.st-key-tarjeta {background:#3d5af1; border-radius:24px; padding:16px 18px; overflow:hidden;}
+[data-testid="stAppViewContainer"] {background: #f2efe9;}
+.st-key-horario {background:#faf8f4; border-radius:24px; padding:12px 16px 10px 16px; box-shadow:0 10px 30px rgba(35,38,46,.08), inset 0 1px 0 #fff;}
+.st-key-tarjeta {background:#faf8f4;box-shadow:0 10px 30px rgba(35,38,46,.08), inset 0 1px 0 #fff; border-radius:24px; padding:16px 18px; overflow:hidden;}
 .st-key-tarjeta div.stButton > button {border-radius:999px !important; min-height:40px;}
-.st-key-tarjeta div.stButton > button[kind="primary"] {background:#f8c22a !important; color:#141c48 !important; border:none !important; box-shadow:0 4px 0 #d9a300 !important; font-weight:800 !important; font-size:16px !important; min-height:46px !important;}
-.st-key-tarjeta div.stButton > button[kind="primary"]:hover {background:#ffd34d !important;}
+.st-key-tarjeta div.stButton > button[kind="primary"] {background:#1f56e0 !important; color:#fff !important; border:none !important; box-shadow:0 8px 18px rgba(31,86,224,.3) !important; font-weight:700 !important; font-size:16px !important; min-height:46px !important;}
+.st-key-tarjeta div.stButton > button[kind="primary"]:hover {background:#2a63f0 !important;}
 .st-key-tarjeta div.stButton > button[kind="primary"] p {font-weight:800 !important; font-size:16px !important;}
-.st-key-plancard {background:#fff; border-radius:24px; padding:18px 22px; box-shadow:0 8px 24px rgba(20,28,72,.06);}
+.st-key-plancard {background:#faf8f4; border-radius:24px; padding:18px 22px; box-shadow:0 10px 30px rgba(35,38,46,.08), inset 0 1px 0 #fff;}
 .st-key-plancard [data-testid="stButtonGroup"] button {border-radius:999px !important; min-height:32px !important;}
-.st-key-tarjeta div.stButton > button[kind="secondary"] {background:transparent !important; color:#fff !important; border:2px solid #fff !important;}
-.st-key-rutas [data-testid="stButtonGroup"] button {border-radius:999px !important; background:#fff; border:none; min-height:38px !important; padding:2px 14px !important;}
+.st-key-tarjeta div.stButton > button[kind="secondary"] {background:#f2efe9 !important; color:#23262e !important; border:none !important; box-shadow:0 4px 12px rgba(35,38,46,.08), inset 0 1px 0 #fff !important;}
+.st-key-rutas [data-testid="stButtonGroup"] button {border-radius:999px !important; background:#faf8f4; border:none; box-shadow:0 4px 12px rgba(35,38,46,.07); min-height:38px !important; padding:2px 14px !important;}
 .st-key-rutas [data-testid="stButtonGroup"] > div, .st-key-horario [data-testid="stButtonGroup"] > div {gap:6px !important; flex-wrap:wrap !important;}
-.st-key-horario [data-testid="stButtonGroup"] button {min-height:30px !important; padding:0 12px !important; font-size:13px !important; border-radius:999px !important; border:1px solid #d5dbf5 !important; background:#fff;}
+.st-key-horario [data-testid="stButtonGroup"] button {min-height:30px !important; padding:0 12px !important; font-size:13px !important; border-radius:999px !important; border:none !important; background:#f2efe9; box-shadow:inset 0 1px 2px rgba(35,38,46,.08);}
 .st-key-horario [data-testid="stSelectbox"] div[data-baseweb="select"] > div {min-height:32px; border-radius:10px;}
 [data-testid="stHeader"] {background: transparent;}
 [data-testid="stSidebar"], [data-testid="collapsedControl"] {display: none;}
@@ -67,11 +67,13 @@ st.markdown("""<style>
 html, body, p, span, div, label, button {font-family: Inter, -apple-system, system-ui, sans-serif;}
 [data-testid="stButtonGroup"] button {border-radius: 12px !important; font-weight: 700 !important;}
 [data-testid="stButtonGroup"] button[aria-checked="true"], [data-testid="stButtonGroup"] button[kind*="Active"]
-  {background: #3d5af1 !important; color: #fff !important; border-color: #3d5af1 !important;}
+  {background: #1f56e0 !important; color: #fff !important; border-color: #1f56e0 !important;}
 div.stButton > button, .stDownloadButton > button {border-radius: 14px; font-weight: 700; min-height: 40px;}
-div.stButton > button[kind="primary"], .stDownloadButton > button[kind="primary"] {background: #3d5af1; border-color: #3d5af1; box-shadow: 0 4px 0 #2a43c9;}
-div.stButton > button[kind="secondary"] {background: #fff; color: #3d5af1; border: 2px solid #3d5af1;}
-.st-key-panel {background:#fff; border-radius:24px; box-shadow:0 8px 24px rgba(20,28,72,.06); padding:14px 14px 12px 14px; overflow:hidden;}
+div.stButton > button[kind="primary"], .stDownloadButton > button[kind="primary"] {background: #1f56e0; border: none; border-radius: 999px; min-height: 48px; box-shadow: 0 8px 18px rgba(31,86,224,.3);}
+div.stButton > button[kind="secondary"] {background: #f2efe9; color: #23262e; border: none; border-radius: 999px; min-height: 48px; box-shadow: 0 4px 12px rgba(35,38,46,.08), inset 0 1px 0 #fff;}
+[data-testid="stExpander"] details {border:none !important; background:#f2efe9; border-radius:16px;}
+.st-key-telcol {background:#e6e9ef; border-radius:24px; padding:24px 0; align-items:center;}
+.st-key-panel {background:#faf8f4; border-radius:24px; box-shadow:0 10px 30px rgba(35,38,46,.08), inset 0 1px 0 #fff; padding:14px 14px 12px 14px; overflow:hidden;}
 .st-key-panel [data-testid="stButtonGroup"] button {border-radius:999px !important; min-height:32px !important;}
 .pie {text-align: center; font-size: 11px; color: #6b80a8; margin-top: 2px;}
 .etiqueta {font-size: 12.5px; font-weight: 700; color: #3d5a8a; letter-spacing: .3px; margin: 6px 0 -6px 0;}
@@ -169,7 +171,7 @@ base = (ini + timedelta(hours=2)).replace(minute=0)
 base = base.replace(hour=18) if base.hour <= 18 else (base + timedelta(days=1)).replace(hour=18)
 actualizado = f"GFS {fecha_txt(ini)} {ini.strftime('%H:%M')}" + (" (guardado, sin conexión)" if aviso else "")
 
-c0, c1, c2 = st.columns([0.9, 3.7, 0.8], vertical_alignment="center")
+c0, c1, c2 = st.columns([2, 7, 3], gap="medium", vertical_alignment="center")
 with c0:
     html(ui2.marca())
 with c2:
@@ -286,11 +288,11 @@ if st.session_state.vista == "inicio":
                               f"{alto['hhmm']} · {alto['t']:.1f} °C · {estado(alto)}", v[-1]["punto"], llega.strftime("%H:%M"))
     html(ui2.hero(*hero_args, lima=lima, aviso_ic=aviso_ic)(svg, marcas))
 
-    izq, der = st.columns([2.45, 1], gap="medium")
+    izq, der = st.columns([9, 3], gap="medium")
     with izq, st.container(key="horario"):
         ct, cb, cs = st.columns([0.85, 1, 2.9], vertical_alignment="center")
         with ct:
-            html('<span style="font-family:Poppins,sans-serif;font-weight:700;font-size:18px;color:#141c48;white-space:nowrap">Elige tu salida</span>')
+            html('<span style="font-family:Poppins,sans-serif;font-weight:700;font-size:18px;color:#23262e;white-space:nowrap">Elige tu salida</span>')
         with cb:
             b = st.selectbox("Salidas", list(BLOQUES), key="bloque", label_visibility="collapsed")
         tabla_horas = horas_bloque(b) or horas_ok[:7]
@@ -321,10 +323,10 @@ if st.session_state.vista == "inicio":
             st.session_state.vista = "plan"; st.rerun()
 
 elif st.session_state.vista == "mapa":
-    izq, der = st.columns([2.6, 1], gap="medium")
+    izq, der = st.columns([8, 4], gap="medium")
     with der:
         with st.container(key="panel"):
-            html('<span style="font-family:Poppins,sans-serif;font-weight:700;font-size:18px;color:#141c48">Mapa del viaje</span>')
+            html('<span style="font-family:Poppins,sans-serif;font-weight:700;font-size:22px;color:#23262e">Mapa del viaje</span>')
             modo = st.segmented_control("Mapa", ["Ilustrado", "Relieve 3D"], default="Ilustrado", key="modo_mapa",
                                         label_visibility="collapsed") or "Ilustrado"
             vista = st.segmented_control("Vista", ["unblur", "gfs"], default="unblur", key="vista_mapa",
@@ -379,9 +381,9 @@ elif st.session_state.vista == "mapa":
             st.pydeck_chart(relieve.deck(static, temp[vista][k], v), height=560, use_container_width=True)
 
 else:  # plan para el conductor
-    izq, der = st.columns([1, 1.45], gap="large")
+    izq, der = st.columns([5, 7], gap="medium")
     with der, st.container(key="plancard"):
-        html('<div style="font-family:Poppins,sans-serif;font-weight:700;font-size:24px;color:#141c48">Plan del conductor</div>'
+        html('<div style="font-family:Poppins,sans-serif;font-weight:700;font-size:28px;color:#23262e">Plan del conductor</div>'
              '<div style="font-size:14px;color:#3a4373;margin-top:2px">Lo envía el jefe de operaciones antes de salir. '
              'El conductor lo guarda en el celular y <b>lo abre sin señal</b> en la puna.</div>')
         horas_plan = horas_bloque(st.session_state.get("bloque", list(BLOQUES)[0])) or horas_ok[:7]
@@ -394,19 +396,19 @@ else:  # plan para el conductor
         p = V.peor(v)
         llega = v[-1]["paso"]
         dur = llega - sel
-        badge = {"B": ("#e3f6ea", "#1f7a4a", "Sin alertas"), "M": ("#fff1c7", "#7a5a00", "Riesgo medio"), "A": ("#ffd9e1", "#a3173d", "Riesgo alto")}[p["n"]]
-        tile = lambda k, v_, extra="": (f'<div style="background:#f3f5fd;border-radius:14px;padding:10px 12px;{extra}">'
-                                        f'<div style="font-size:11px;font-weight:800;letter-spacing:1px;color:#6b739a">{k}</div>'
-                                        f'<div style="font-family:Poppins,sans-serif;font-weight:700;font-size:20px;color:#141c48">{v_}</div></div>')
+        badge = {"B": ("#e9ecf2", "#3e4452", "Sin alertas"), "M": ("#fff1c7", "#7a5a00", "Riesgo medio"), "A": ("#ffd9e1", "#a3173d", "Riesgo alto")}[p["n"]]
+        tile = lambda k, v_, extra="": (f'<div style="background:#f2efe9;border-radius:16px;padding:12px 14px;{extra}">'
+                                        f'<div style="font-size:11px;font-weight:800;letter-spacing:1px;color:#6b7080">{k}</div>'
+                                        f'<div style="font-family:Poppins,sans-serif;font-weight:700;font-size:20px;color:#23262e">{v_}</div></div>')
         paso_n = lambda n, t, d: (f'<div style="display:flex;gap:10px;align-items:flex-start"><span style="flex:none;width:26px;height:26px;border-radius:50%;'
-                                  f'background:#3d5af1;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center">{n}</span>'
-                                  f'<div><b style="color:#141c48">{t}</b><div style="font-size:12.5px;color:#6b739a">{d}</div></div></div>')
+                                  f'background:#1f56e0;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center">{n}</span>'
+                                  f'<div><b style="color:#23262e">{t}</b><div style="font-size:12.5px;color:#6b7080">{d}</div></div></div>')
         html(f'''<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:4px 0 12px;font-family:Inter,sans-serif">
-{tile("SALIDA", sel.strftime("%H:%M"))}{tile("LLEGADA", llega.strftime("%H:%M") + ("<span style='font-size:12px;color:#6b739a'> " + DIAS[llega.weekday()] + "</span>" if llega.date() != sel.date() else ""))}
+{tile("SALIDA", sel.strftime("%H:%M"))}{tile("LLEGADA", llega.strftime("%H:%M") + ("<span style='font-size:12px;color:#6b7080'> " + DIAS[llega.weekday()] + "</span>" if llega.date() != sel.date() else ""))}
 {tile("DURACIÓN", f"{dur.seconds // 3600} h {dur.seconds % 3600 // 60:02d}")}
 <div style="background:{badge[0]};border-radius:14px;padding:10px 12px"><div style="font-size:11px;font-weight:800;letter-spacing:1px;color:{badge[1]}">RIESGO</div>
 <div style="font-family:Poppins,sans-serif;font-weight:700;font-size:18px;color:{badge[1]}">{badge[2]}</div></div></div>
-<div style="font-size:12px;font-weight:800;letter-spacing:1.2px;color:#6b739a;margin-bottom:8px">CÓMO ENVIARLO</div>
+<div style="font-size:12px;font-weight:800;letter-spacing:1.2px;color:#6b7080;margin-bottom:8px">CÓMO ENVIARLO</div>
 <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;font-family:Inter,sans-serif;font-size:13.5px">
 {paso_n(1, "Guarda el plan", "Se descarga una página que abre sin internet.")}
 {paso_n(2, "Envíalo al conductor", "Por WhatsApp, como archivo o como texto.")}
@@ -434,7 +436,7 @@ else:  # plan para el conductor
                 st.session_state.vista = "inicio"; st.rerun()
         with st.expander("Mensaje para WhatsApp (copiar y pegar)"):
             st.code(plan_offline(tabla_u, rutas, ruta, sel, th), language=None, wrap_lines=True)
-    with izq:
+    with izq, st.container(key="telcol"):
         html(tel)
 
 st.markdown('<div class="pie">Es un pronóstico, no una garantía. Confirma el estado de la vía antes de salir. '
