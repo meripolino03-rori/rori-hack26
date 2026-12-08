@@ -43,40 +43,36 @@ def ficha(hora, n, tipo, elegida, noche):
 
 
 def paisaje(origen, hora_origen, paso, alt, info_paso, destino, hora_destino):
-    svg = f'''<svg width="100%" height="100%" viewBox="0 0 1360 440" preserveAspectRatio="xMidYMax slice" style="position:absolute;inset:0;display:block">
-<rect width="1360" height="440" fill="{NAVY}"/><g transform="translate(0 120) scale(1 .73)">
-<circle cx="1320" cy="300" r="18" fill="#ffe7a0"/><circle cx="1329" cy="293" r="16" fill="{NAVY}"/>
-<g fill="#fff" opacity=".6"><circle cx="1180" cy="150" r="1.6"/><circle cx="1050" cy="220" r="1.4"/><circle cx="1120" cy="110" r="1.2"/><circle cx="900" cy="80" r="1.3"/><circle cx="700" cy="50" r="1.2"/></g>
-<path d="M0,440 L0,415 L220,400 L420,385 L620,360 L780,330 L900,300 L980,250 L1060,280 L1140,210 L1220,260 L1360,240 L1360,440Z" fill="#26337f"/>
-<path d="M980,250 L966,268 L976,265 L986,274 L996,262Z" fill="#fff"/><path d="M1140,210 L1126,228 L1137,225 L1146,234 L1156,222Z" fill="#fff"/>
-<path d="M560,440 C640,430 740,415 830,395 C965,378 1040,340 1110,300 C1150,282 1180,276 1210,280 C1260,288 1310,305 1360,312 L1360,440Z" fill="#4a64f5"/>
-<path d="M600,428 C680,420 760,408 830,393 C965,380 1045,342 1112,302 C1152,284 1182,279 1210,283 C1260,291 1310,306 1352,313" fill="none" stroke="{AM}" stroke-width="3" stroke-dasharray="8 7"/>
-<g transform="translate(1166 262)"><rect x="0" y="0" width="36" height="21" rx="6" fill="#fff"/><rect x="4" y="4" width="8" height="6" rx="1.5" fill="{AZ}"/>
-<rect x="14" y="4" width="8" height="6" rx="1.5" fill="{AZ}"/><rect x="24" y="4" width="7" height="6" rx="1.5" fill="{AZ}"/><circle cx="9" cy="22" r="3" fill="{NAVY}"/><circle cx="27" cy="22" r="3" fill="{NAVY}"/></g></g></svg>'''
-    return svg, (f'<div style="position:absolute;right:230px;bottom:60px;background:#fff;color:{NAVY};border-radius:10px;padding:5px 10px;'
-                 f'font-size:12px;font-weight:700;white-space:nowrap">{paso} {alt:,} m'.replace(",", " ") +
-                 f'<div style="font-size:10.5px;color:{AZ}">{info_paso}</div></div>'
-                 f'<span style="position:absolute;right:14px;bottom:44px;font-size:11.5px;font-weight:700">{destino} {hora_destino}</span>'), \
-        (f'<span style="position:absolute;left:63%;bottom:4px;display:flex;align-items:center;gap:4px;font-size:11px;font-weight:700;'
-         f'background:rgba(20,28,72,.6);padding:2px 8px;border-radius:6px;white-space:nowrap">{icono("bus", 18)} {origen} · {hora_origen}</span>')
+    svg = f'''<svg width="100%" height="70" viewBox="0 0 1360 70" preserveAspectRatio="none" style="position:absolute;left:0;right:0;bottom:0;display:block;opacity:.55">
+<path d="M0,70 L0,52 L180,44 L330,50 L470,34 L560,42 L700,22 L790,36 L900,14 L980,30 L1090,8 L1170,28 L1260,18 L1360,30 L1360,70Z" fill="#26337f"/>
+<path d="M0,70 L0,62 L260,56 L520,60 L760,48 L1000,54 L1200,44 L1360,50 L1360,70Z" fill="#33429a"/></svg>'''
+    return svg, "", ""
+
+
+def _porque(txt):
+    frases = [f.strip() + ("" if f.strip().endswith(".") else ".") for f in txt.split(". ") if f.strip()]
+    ics = ["termometro", "luna", "neblina"]
+    out = ""
+    for k, f in enumerate(frases):
+        ic = "neblina" if "neblina" in f else ("hielo" if "hielo" in f else ics[min(k, 2)])
+        borde = "border-top:1px solid rgba(255,255,255,.12);" if k else ""
+        out += (f'<div style="display:flex;gap:10px;align-items:flex-start;padding:7px 0;{borde}">'
+                f'<span style="flex:none;margin-top:1px">{icono(ic, 22)}</span>'
+                f'<span style="font-size:13.5px;line-height:1.4;color:#fff">{f}</span></div>')
+    return out
 
 
 def hero(etiqueta, titulo_a, titulo_b, aviso, aviso_n, fichas_html, porque, lima="", aviso_ic="hielo"):
     col_av = {"B": ("#e3f6ea", "#1f6b45"), "M": (AM, NAVY), "A": (ROSA, NAVY)}[aviso_n]
-    ley = (f'<span style="display:flex;gap:12px;font-size:11.5px;font-weight:600;color:#c9d2ff">'
-           f'<span style="display:flex;align-items:center;gap:5px"><span style="width:11px;height:11px;border:1.5px solid #c9d2ff;border-radius:3px"></span>Sin alerta</span>'
-           f'<span style="display:flex;align-items:center;gap:5px"><span style="width:11px;height:11px;border-radius:50%;background:{AM}"></span>Riesgo medio</span>'
-           f'<span style="display:flex;align-items:center;gap:5px"><span style="width:11px;height:11px;border-radius:50%;background:{ROSA}"></span>Riesgo alto</span></span>')
-    return lambda svg, marcas: f'''<div style="display:flex;border-radius:24px;overflow:hidden;background:{NAVY};color:#fff;position:relative;font-family:Inter,sans-serif">{svg}
-<div style="flex:1;padding:12px 24px 30px;position:relative;min-width:0">
-<div style="font-family:Poppins,sans-serif;font-weight:700;font-size:28px;margin:0 0 7px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">{titulo_a}
-<span style="background:{AZ};border-radius:12px;padding:0 12px">{titulo_b}</span></div>
-<div style="background:{col_av[0]};color:{col_av[1]};border-radius:12px;padding:6px 12px;font-weight:700;font-size:13px;display:flex;gap:8px;align-items:center;max-width:760px">{icono(aviso_ic if aviso_n != "B" else "luna", 22)}{aviso}</div>
-<div style="display:flex;justify-content:space-between;align-items:center;margin:8px 0 6px;max-width:760px"><span style="font-size:11px;font-weight:800;letter-spacing:1.4px;color:#aab4ef">HORA DE SALIDA</span>{ley}</div>
-<div style="display:flex;gap:8px">{fichas_html}</div>{lima}</div>
-<div style="width:380px;position:relative;align-self:stretch;flex:none">
-<div style="position:absolute;left:20px;top:16px;right:20px"><div style="font-family:Poppins,sans-serif;font-weight:700;font-size:18px">¿Por qué esta hora?</div>
-<div style="font-size:12.5px;color:#c9d2ff;margin-top:4px;line-height:1.45">{porque}</div></div>{marcas}</div></div>'''
+    return lambda svg, marcas: f'''<div style="display:flex;gap:24px;align-items:stretch;border-radius:24px;overflow:hidden;background:{NAVY};color:#fff;position:relative;font-family:Inter,sans-serif;padding:14px 24px 22px">{svg}
+<div style="flex:1;min-width:0;position:relative;display:flex;flex-direction:column;justify-content:center;gap:10px">
+<div style="font-size:12px;font-weight:700;letter-spacing:1.2px;color:#aab4ef">RECOMENDACIÓN</div>
+<div style="font-family:Poppins,sans-serif;font-weight:700;font-size:34px;line-height:1.1;display:flex;align-items:center;gap:12px;flex-wrap:wrap">{titulo_a}
+<span style="background:{AZ};border-radius:12px;padding:2px 14px">{titulo_b}</span></div>
+<div style="background:{col_av[0]};color:{col_av[1]};border-radius:12px;padding:9px 14px;font-weight:700;font-size:14px;display:flex;gap:10px;align-items:center;max-width:820px">{icono(aviso_ic if aviso_n != "B" else "luna", 24)}<span>{aviso}</span></div>
+</div>
+<div style="width:440px;flex:none;position:relative;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:18px;padding:8px 18px">
+<div style="font-family:Poppins,sans-serif;font-weight:700;font-size:17px;margin-bottom:2px">¿Por qué esta hora?</div>{_porque(porque)}</div></div>'''
 
 
 def fila_viaje(hora, dia, llega, puntos, sel, noche):

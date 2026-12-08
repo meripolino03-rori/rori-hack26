@@ -55,8 +55,9 @@ st.markdown("""<style>
 .st-key-plancard {background:#fff; border-radius:24px; padding:18px 22px; box-shadow:0 8px 24px rgba(20,28,72,.06);}
 .st-key-plancard [data-testid="stButtonGroup"] button {border-radius:999px !important; min-height:32px !important;}
 .st-key-tarjeta div.stButton > button[kind="secondary"] {background:transparent !important; color:#fff !important; border:2px solid #fff !important;}
-.st-key-rutas [data-testid="stButtonGroup"] button {border-radius:999px !important; background:#fff; border:none; min-height:38px !important; padding:2px 18px !important;}
-.st-key-horario [data-testid="stButtonGroup"] button {min-height:30px !important; padding:0 10px !important; font-size:13px !important;}
+.st-key-rutas [data-testid="stButtonGroup"] button {border-radius:999px !important; background:#fff; border:none; min-height:38px !important; padding:2px 14px !important;}
+.st-key-rutas [data-testid="stButtonGroup"] > div, .st-key-horario [data-testid="stButtonGroup"] > div {gap:6px !important; flex-wrap:wrap !important;}
+.st-key-horario [data-testid="stButtonGroup"] button {min-height:30px !important; padding:0 12px !important; font-size:13px !important; border-radius:999px !important; border:1px solid #d5dbf5 !important; background:#fff;}
 .st-key-horario [data-testid="stSelectbox"] div[data-baseweb="select"] > div {min-height:32px; border-radius:10px;}
 [data-testid="stHeader"] {background: transparent;}
 [data-testid="stSidebar"], [data-testid="collapsedControl"] {display: none;}
@@ -168,7 +169,7 @@ base = (ini + timedelta(hours=2)).replace(minute=0)
 base = base.replace(hour=18) if base.hour <= 18 else (base + timedelta(days=1)).replace(hour=18)
 actualizado = f"GFS {fecha_txt(ini)} {ini.strftime('%H:%M')}" + (" (guardado, sin conexión)" if aviso else "")
 
-c0, c1, c2 = st.columns([0.95, 3.5, 1], vertical_alignment="center")
+c0, c1, c2 = st.columns([0.9, 3.7, 0.8], vertical_alignment="center")
 with c0:
     html(ui2.marca())
 with c2:
