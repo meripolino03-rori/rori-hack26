@@ -34,13 +34,13 @@ La pérdida es el MSE sobre la corrección normalizada, lo que equivale a pesar 
 
 ## 2. ¿Para quién es y qué problema le resuelve?
 
-**Usuario principal:** el jefe de operaciones de una empresa de buses interprovinciales que cruza los pasos altos de Áncash: Conococha (4050 m) en Lima–Huaraz, Kahuish hacia Chavín, Punta Olímpica hacia Chacas y Punta Callán hacia Casma.
+**Usuario principal:** el jefe de operaciones de una empresa de buses interprovinciales que cruza los pasos altos de Áncash: Conococha (4050 m) en Lima–Huaraz, Kahuish hacia Chavín, Punta Olímpica hacia Chacas y Punta Callán en la vía a Casma.
 
 **Usuario secundario:** el conductor que hace el viaje de noche.
 
-**Hoy** la hora de salida se decide por costumbre, por el horario comercial o por el clima que se ve en Lima o en Huaraz. Pero el riesgo está en el paso, de madrugada. En nuestros datos, las horas con condición de hielo en Conococha se concentran entre las 3 y las 6 a. m. El 15 de octubre de 2026, cerca de las 5:30 a. m., hubo un choque frontal en el km 153 de Conococha–Cátac con al menos 2 fallecidos.
+**Hoy** la hora de salida se decide por costumbre, por el horario comercial o por el clima que se ve en Lima o en Huaraz. Pero el riesgo está en el paso, de madrugada. En nuestros datos, las horas con condición de hielo en Conococha se concentran entre las 3 y las 6 a. m. El 15 de octubre de 2026, cerca de las 5:30 a. m., hubo un choque frontal en el km 153 de Conococha–Cátac con al menos 2 fallecidos. No sabemos si hubo hielo, pero ocurrió justo en la franja horaria y el tramo donde nuestro modelo marca más riesgo.
 
-**Con Unblur Vía**, el jefe de operaciones ve, para cada hora de salida, a qué hora el bus pasará por cada punto de la ruta y qué riesgo habrá en ese momento: hielo, escarcha en calzada, neblina o viento. Recibe una ventana segura recomendada y le envía al conductor un plan que se abre sin señal.
+**Con Unblur Vía**, el jefe de operaciones ve, para cada hora de salida, a qué hora el bus pasará por cada punto de la ruta y qué riesgo habrá en ese momento: hielo, escarcha en calzada, neblina o viento. Puede revisar salidas de noche, de madrugada o de día. Recibe una ventana segura recomendada y le envía al conductor un plan que se abre sin señal.
 
 ## 3. ¿Cuál es la propuesta de valor del producto?
 
@@ -83,6 +83,7 @@ No usamos LLM: todos los textos se arman con las cifras del modelo, para que la 
 **Limitaciones del producto**
 - Los umbrales de riesgo, las coordenadas y los tiempos de viaje son provisionales. Falta validarlos con transportistas, Provías y la Policía de Carreteras.
 - El tiempo de viaje es fijo: no considera tráfico, obras ni el tipo de bus.
+- La ruta Huaraz–Casma se analiza solo hasta Punta Callán: Casma queda fuera de la malla de 3 km del modelo.
 
 **Próximos pasos**
 - Validar los umbrales con incidentes reales y con empresas de transporte.
