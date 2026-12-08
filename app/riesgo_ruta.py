@@ -16,6 +16,11 @@ import yaml
 
 APP = Path(__file__).resolve().parent
 NIVELES = ["BAJO", "MEDIO", "ALTO"]
+DIAS = ["lun", "mar", "mié", "jue", "vie", "sáb", "dom"]
+
+
+def _fecha(d):
+    return f"{DIAS[d.weekday()]} {d:%d/%m %H:%M}"
 
 
 def cargar_config():
@@ -115,7 +120,7 @@ def planificar(tabla, rutas, ruta, salidas_lima):
             if f.nivel_num > peor:
                 peor, peor_txt = f.nivel_num, f"{p.punto} a las {hora_lima} ({f.T_C} C, HR {f.HR}%, viento {f.viento_ms} m/s)"
         if peor >= 0:
-            out.append(dict(salida_lima=s.strftime("%a %d/%m %H:%M"), nivel=NIVELES[peor], nivel_num=peor,
+            out.append(dict(salida_lima=_fecha(s), nivel=NIVELES[peor], nivel_num=peor,
                             punto_critico=peor_txt, detalle=" | ".join(detalle)))
     return pd.DataFrame(out)
 
@@ -148,7 +153,7 @@ def plan_offline(tabla, rutas, ruta, salida_lima, th):
     tab = tabla[tabla.ruta == ruta].copy()
     tab["dt"] = pd.to_datetime(tab.time_utc, format="%Y%m%d%H")
     lineas = [f"Unblur Vía · Plan de viaje {ruta}",
-              f"Salida: {salida_lima.strftime('%a %d/%m %H:%M')} (hora de Lima)",
+              f"Salida: {_fecha(salida_lima)} (hora de Lima)",
               "Guardar este mensaje: en la puna puede no haber señal.", ""]
     peor = 0
     for _, p in r.iterrows():

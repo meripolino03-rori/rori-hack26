@@ -86,8 +86,46 @@ class Net(nn.Module):
         return self.cabeza(self.cuerpo(self.entrada(torch.cat(partes, 1)))).permute(0, 2, 3, 1)
 
 
+class _Ensamble:
+    """Modelos de una carpeta (config.json, stats.npz, modelo_s*.pt)."""
+
+    def __init__(self, carpeta, grid, dem_t, terreno):
+        conf = json.loads((carpeta / "config.json").read_text()) if (carpeta / "config.json").exists() else {}
+        self.cfg = {**CFG_BASE, **conf.get("cfg", {})}
+        s = np.load(carpeta / "stats.npz")
+        self.mu, self.sd = s["mu_x"], s["sd_x"]
+        self.clim, self.asd = torch.tensor(s["clim"]), torch.tensor(s["anom_sd"])
+        self.grid = grid
+        rutas = sorted(carpeta.glob("modelo_s*.pt"))
+        if not rutas:
+            raise FileNotFoundError(f"No hay pesos en {carpeta}")
+        self.modelos = []
+        for p in rutas:
+            m = Net(self.cfg, grid, dem_t, terreno)
+            m.load_state_dict(_compatible(torch.load(p, map_location="cpu")))
+            m.eval()
+            self.modelos.append(m)
+
+    def _base(self, Wb, h):
+        if self.cfg.get("ancla") == "gfs":
+            xt = torch.tensor(Wb[:, self.cfg["lags"].index(0)], dtype=torch.float32).permute(0, 3, 1, 2)
+            return F.grid_sample(xt, self.grid.expand(len(Wb), -1, -1, -1), align_corners=True).permute(0, 2, 3, 1)
+        return self.clim[h]
+
+    def predecir(self, X, times, bs=64):
+        W = windows(X, times, self.cfg["lags"])
+        out = []
+        with torch.no_grad():
+            for i in range(0, len(W), bs):
+                x = torch.tensor((W[i:i + bs] - self.mu) / self.sd, dtype=torch.float32)
+                h = torch.tensor([int(t[-2:]) for t in times[i:i + bs]])
+                b0 = self._base(W[i:i + bs], h)
+                out.append(torch.stack([b0 + m(x, h.float()) * self.asd for m in self.modelos]).mean(0).numpy())
+        return np.concatenate(out)
+
+
 class Modelo:
-    """Ensamble de los modelos guardados en models/."""
+    """Modelo entrenado en Kaggle. Si existe models/mezcla.json, combina models/gfs y models/clim."""
 
     def __init__(self, static):
         glat, glon = static["gfs_lats"], static["gfs_lons"]
@@ -99,34 +137,18 @@ class Modelo:
         dem = static["dem"]
         dem_t = torch.tensor((dem - dem.mean()) / dem.std(), dtype=torch.float32)[None, None]
         terreno = torch.tensor(rasgos_terreno(dem, wlat, wlon))[None]
-
-        conf = json.loads((MODELS / "config.json").read_text()) if (MODELS / "config.json").exists() else {}
-        self.cfg = {**CFG_BASE, **conf.get("cfg", {})}
-        s = np.load(MODELS / "stats.npz")
-        self.mu, self.sd = s["mu_x"], s["sd_x"]
-        self.clim, self.asd = torch.tensor(s["clim"]), torch.tensor(s["anom_sd"])
-        rutas = sorted(MODELS.glob("modelo_s*.pt"))
-        if not rutas:
-            raise FileNotFoundError(f"No hay pesos en {MODELS}")
-        self.modelos = []
-        for p in rutas:
-            m = Net(self.cfg, grid, dem_t, terreno)
-            m.load_state_dict(_compatible(torch.load(p, map_location="cpu")))
-            m.eval()
-            self.modelos.append(m)
+        mezcla = MODELS / "mezcla.json"
+        if mezcla.exists():
+            m = json.loads(mezcla.read_text())
+            self.partes = [(m["peso_gfs"], _Ensamble(MODELS / "gfs", grid, dem_t, terreno)),
+                           (1 - m["peso_gfs"], _Ensamble(MODELS / "clim", grid, dem_t, terreno))]
+        else:
+            self.partes = [(1.0, _Ensamble(MODELS, grid, dem_t, terreno))]
 
     def predecir(self, X, times, bs=64):
         """X: (N, 17, 13, 4) GFS en unidades físicas y times en UTC. Devuelve (N, 70, 35, 4), fila 0 = sur."""
         times = np.asarray(times).astype(str)
-        W = windows(X, times, self.cfg["lags"])
-        out = []
-        with torch.no_grad():
-            for i in range(0, len(W), bs):
-                x = torch.tensor((W[i:i + bs] - self.mu) / self.sd, dtype=torch.float32)
-                h = torch.tensor([int(t[-2:]) for t in times[i:i + bs]])
-                p = torch.stack([self.clim[h] + m(x, h.float()) * self.asd for m in self.modelos]).mean(0)
-                out.append(p.numpy())
-        Y = np.concatenate(out)
+        Y = sum(w * e.predecir(X, times, bs) for w, e in self.partes)
         Y[..., 0] = Y[..., 0].clip(0, 100)
         return Y
 

@@ -1,38 +1,67 @@
 """
 Unblur Vía · Aplicación.
 
-GFS (Open-Meteo, 27 km) → modelo Unblur (3 km) → riesgo de hielo, neblina y viento
-en los pasos de altura de Áncash → hora de salida recomendada y plan de viaje sin conexión.
+GFS (Open-Meteo, 27 km) → modelo Unblur (3 km) → riesgo de hielo, escarcha en calzada, neblina y viento
+en los pasos de altura de Áncash → hora de salida recomendada, mapa del viaje y plan para el conductor.
 
 Ejecutar desde la raíz del repositorio:  streamlit run app/app.py
 """
+import re
 from datetime import datetime, timedelta
 from pathlib import Path
 
-import matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import streamlit as st
 
+import ui
+
+
+def html(x):
+    st.html(ui.imgs(x))
+
 from gfs_forecast import get_gfs_forecast
 from modelo import Modelo, gfs_a_3km
-from riesgo_ruta import (NIVELES, cargar_config, plan_offline, planificar,
-                         riesgo_por_punto, ubicar_puntos)
+from riesgo_ruta import cargar_config, plan_offline, riesgo_por_punto, ubicar_puntos
 
 APP = Path(__file__).resolve().parent
 RAIZ = APP.parent
-ICONO = {"BAJO": "🟢", "MEDIO": "🟡", "ALTO": "🔴"}
 FUENTES = {
-    "Pronóstico actual (GFS en vivo)": "vivo",
-    "Ejemplo guardado: pronóstico actual": APP / "ejemplos" / "gfs_actual.npz",
-    "Caso de invierno: 19–21 jul 2024": APP / "ejemplos" / "gfs_invierno.npz",
+    "Pronóstico de hoy (en vivo)": "vivo",
+    "Pronóstico guardado": APP / "ejemplos" / "gfs_actual.npz",
+    "Noches frías · jul 2024": APP / "ejemplos" / "gfs_invierno.npz",
 }
+RUTAS_TXT = {"Lima-Huaraz": "Lima → Huaraz", "Huaraz-Chavin": "Huaraz → Chavín",
+             "Huaraz-Chacas": "Huaraz → Chacas", "Huaraz-Casma": "Huaraz → Casma"}
+CORTO = {"Puente Collota / Sahuay": "Collota", "Catac": "Cátac", "Chavin de Huantar": "Chavín",
+         "Tunel Kahuish (paso)": "Kahuish", "Tunel Punta Olimpica (paso)": "Punta Olímpica",
+         "Punta Callan (paso)": "Punta Callán", "Laguna Querococha": "Querococha"}
+DIAS = ["lun", "mar", "mié", "jue", "vie", "sáb", "dom"]
+MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "set", "oct", "nov", "dic"]
+ORDEN_RIESGO = ["hielo", "calzada", "neblina", "viento"]
 
-st.set_page_config(page_title="Unblur Vía", page_icon="🛣️", layout="wide")
+st.set_page_config(page_title="Unblur Vía", page_icon="🚌", layout="wide", initial_sidebar_state="collapsed")
+st.markdown("""<style>
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&family=Inter:wght@400;600;700;800&display=swap');
+[data-testid="stAppViewContainer"] {background: linear-gradient(180deg,#cfe5fb 0%,#e4f0fd 45%,#f3f8ff 100%);}
+[data-testid="stHeader"] {background: transparent;}
+[data-testid="stSidebar"], [data-testid="collapsedControl"] {display: none;}
+.block-container {padding-top: 1.4rem; max-width: 1320px;}
+html, body, p, span, div, label, button {font-family: Inter, -apple-system, system-ui, sans-serif;}
+[data-testid="stButtonGroup"] button {border-radius: 12px !important; font-weight: 700 !important;}
+[data-testid="stButtonGroup"] button[aria-checked="true"], [data-testid="stButtonGroup"] button[kind*="Active"]
+  {background: #2f62c9 !important; color: #fff !important; border-color: #2f62c9 !important;}
+div.stButton > button, .stDownloadButton > button {border-radius: 14px; font-weight: 700; min-height: 46px;}
+div.stButton > button[kind="primary"], .stDownloadButton > button[kind="primary"] {background: #2f62c9; border-color: #2f62c9; box-shadow: 0 4px 0 #1f469b;}
+div.stButton > button[kind="secondary"] {background: #fff; color: #2f62c9; border: 2px solid #2f62c9;}
+.st-key-panel {background: rgba(255,255,255,0.62); border: 2px solid rgba(255,255,255,0.95); border-radius: 22px;
+  box-shadow: 0 12px 28px rgba(47,98,201,0.14); padding: 0 16px 16px 16px; overflow: hidden;}
+.pie {text-align: center; font-size: 12px; color: #6b80a8; margin-top: 18px;}
+.etiqueta {font-size: 12.5px; font-weight: 700; color: #3d5a8a; letter-spacing: .3px; margin: 6px 0 -6px 0;}
+</style>""", unsafe_allow_html=True)
 
 
+# --- Datos y modelo --------------------------------------------------------------
 @st.cache_resource
 def recursos():
     static = dict(np.load(RAIZ / "data" / "static.npz"))
@@ -45,124 +74,255 @@ def gfs_en_vivo():
     return get_gfs_forecast(forecast_hours=72, cache_path=str(APP / "gfs_cache.npz"), cache_max_age_h=3)
 
 
-@st.cache_data(show_spinner="Bajando la resolución a 3 km…")
+@st.cache_data(show_spinner="Bajando el pronóstico a 3 km…")
 def correr(fuente_key):
     static, modelo, rutas, th = recursos()
-    fuente = FUENTES[fuente_key]
-    aviso = None
+    fuente, aviso = FUENTES[fuente_key], None
     if fuente == "vivo":
         try:
             X, times = gfs_en_vivo()
-        except Exception as e:  # sin internet o límite de la API
-            fuente, aviso = FUENTES["Ejemplo guardado: pronóstico actual"], f"No se pudo descargar el GFS ({e}). Se usa el ejemplo guardado."
+        except Exception:  # sin internet o límite de la API
+            fuente = FUENTES["Pronóstico guardado"]
+            aviso = "Sin conexión con Open-Meteo: se muestra el último pronóstico guardado."
     if fuente != "vivo":
         d = np.load(fuente)
         X, times = d["X"], d["times"]
     times = np.asarray(times).astype(str)
-    Y = modelo.predecir(X, times)
-    Yg = gfs_a_3km(X, static)
-    return times, Y, Yg, riesgo_por_punto(Y, times, rutas, th), riesgo_por_punto(Yg, times, rutas, th), aviso
+    Y, Yg = modelo.predecir(X, times), gfs_a_3km(X, static)
+    return times, riesgo_por_punto(Y, times, rutas, th), riesgo_por_punto(Yg, times, rutas, th), aviso
 
 
-def a_lima(t):
+def lima(t):
     return datetime.strptime(str(t), "%Y%m%d%H") - timedelta(hours=5)
 
 
-# --- Barra lateral -----------------------------------------------------------
+def nombre(p):
+    return CORTO.get(p, re.sub(r"\s*\(.*\)", "", p))
+
+
+def fecha_txt(d):
+    return f"{DIAS[d.weekday()]} {d.day} {MESES[d.month - 1]}"
+
+
+class Viajes:
+    """Condiciones en cada punto de la ruta a la hora estimada de paso."""
+
+    def __init__(self, tabla, r_ruta):
+        self.r = r_ruta
+        self.idx = {(p, t): f for (p, t), f in tabla.set_index(["punto", "time_utc"]).iterrows()}
+
+    def puntos(self, salida):
+        out = []
+        for _, p in self.r.iterrows():
+            paso = salida + timedelta(minutes=int(p.min_desde_origen))
+            t = (paso + timedelta(hours=5, minutes=30)).strftime("%Y%m%d%H")   # hora UTC más cercana
+            f = self.idx.get((p.punto, t))
+            if f is None:
+                return None
+            niveles = {k: ui.LETRA[f[k]] for k in ORDEN_RIESGO}
+            n = ui.LETRA[f.nivel]
+            principal = next((k for k in ORDEN_RIESGO if niveles[k] == n), None) if n != "B" else None
+            out.append(dict(punto=nombre(p.punto), alt=int(p.altitud_m), paso=paso, hhmm=paso.strftime("%H:%M"),
+                            t=f.T_C, hr=f.HR, viento=f.viento_ms * 3.6, n=n, niveles=niveles, principal=principal))
+        return out
+
+    @staticmethod
+    def peor(pts):
+        return max(pts, key=lambda d: "BMA".index(d["n"]))
+
+
+def estado(d):
+    if d["n"] == "B":
+        return "sin hielo" if d["t"] < 4 else "despejado"
+    return ui.NOMBRE_RIESGO[d["principal"]]
+
+
+# --- Estado ------------------------------------------------------------------------
+if "vista" not in st.session_state:
+    st.session_state.vista = "inicio"
+
 static, modelo, rutas, th = recursos()
-st.sidebar.title("🛣️ Unblur Vía")
-st.sidebar.caption("El GFS ve borroso. Unblur Vía ve el paso.")
-disponibles = [k for k, v in FUENTES.items() if v == "vivo" or Path(v).exists()]
-fuente_key = st.sidebar.selectbox("Datos", disponibles)
-ruta = st.sidebar.selectbox("Ruta", list(rutas.ruta.unique()))
-vista_gfs = st.sidebar.toggle("Ver como lo ve el GFS (27 km)", value=False,
-                              help="Misma regla de riesgo, pero con el GFS sin pasar por el modelo.")
 
-times, Y, Yg, tabla_u, tabla_g, aviso = correr(fuente_key)
+fuente_key = st.session_state.get("fuente", list(FUENTES)[0])
+times, tabla_u, tabla_g, aviso = correr(fuente_key)
+ini, fin = lima(times[0]), lima(times[-1])
+base = (ini + timedelta(hours=2)).replace(minute=0)
+base = base.replace(hour=18) if base.hour <= 18 else (base + timedelta(days=1)).replace(hour=18)
+actualizado = f"GFS de {fecha_txt(ini)} {ini.strftime('%H:%M')}"
+html(ui.marca("", f"Salidas desde {fecha_txt(base)}", actualizado))
 if aviso:
-    st.warning(aviso)
-tabla = tabla_g if vista_gfs else tabla_u
+    st.info(aviso)
+
+c1, c2 = st.columns([4, 1], vertical_alignment="center")
+with c2:
+    with st.popover("Fuente de datos", use_container_width=True):
+        st.radio("Pronóstico", list(FUENTES), key="fuente", label_visibility="collapsed")
+with c1:
+    ruta = st.segmented_control("Ruta", list(RUTAS_TXT), format_func=lambda r: RUTAS_TXT[r], default="Lima-Huaraz",
+                                label_visibility="collapsed", key="ruta") or "Lima-Huaraz"
 r_ruta = rutas[rutas.ruta == ruta].sort_values("orden")
-duracion = int(r_ruta.min_desde_origen.max())
+paso_alto = r_ruta.loc[r_ruta.altitud_m.idxmax()]
+V, Vg = Viajes(tabla_u, r_ruta), Viajes(tabla_g, r_ruta)
 
-# Horas de salida posibles: el viaje completo debe caer dentro del pronóstico
-t0, t1 = a_lima(times[0]), a_lima(times[-1])
-salidas = [t0 + timedelta(hours=2 + k) for k in range(0, 200)]
-salidas = [s for s in salidas if s + timedelta(minutes=duracion) <= t1]
-plan = planificar(tabla, rutas, ruta, salidas)
-
-# --- Encabezado ----------------------------------------------------------------
-st.title(f"{ruta}: ¿a qué hora salir?")
-st.caption(f"Pronóstico desde {t0:%a %d/%m %H:%M} hasta {t1:%a %d/%m %H:%M} (hora de Lima) · "
-           f"{'GFS 27 km (sin modelo)' if vista_gfs else 'Unblur 3 km (modelo de IA sobre GFS)'}")
-if vista_gfs:
-    st.info("Vista GFS: el pronóstico global promedia el paso con los valles. Compárala con la vista Unblur.")
-
-if plan.empty:
-    st.error("El pronóstico disponible no cubre un viaje completo por esta ruta.")
+salidas = [base + timedelta(hours=k) for k in range(24)]
+viajes = [(s, V.puntos(s)) for s in salidas]
+viajes = [(s, v) for s, v in viajes if v]
+if not viajes:
+    st.error("El pronóstico cargado no cubre esta ruta. Elige otra fuente de datos.")
     st.stop()
+nivel_sal = {s: V.peor(v)["n"] for s, v in viajes}
 
-# --- 1. Planificador -----------------------------------------------------------
-c1, c2, c3 = st.columns(3)
-mejor = plan.sort_values(["nivel_num"], kind="stable").iloc[0]
-c1.metric("Mejor salida", mejor.salida_lima, f"riesgo {mejor.nivel}", delta_color="off")
-c2.metric("Salidas con riesgo ALTO", int((plan.nivel == "ALTO").sum()), f"de {len(plan)}", delta_color="off")
-paso = r_ruta[r_ruta.tipo == "paso"].iloc[0].punto if (r_ruta.tipo == "paso").any() else r_ruta.iloc[0].punto
-c3.metric("Paso crítico de la ruta", paso)
+# ventana recomendada: el primer bloque con el menor riesgo (hasta 3 salidas seguidas)
+mejor = min(nivel_sal.values(), key="BMA".index)
+inicio_v = next(s for s, n in nivel_sal.items() if n == mejor)
+ventana = [inicio_v]
+while len(ventana) < 3 and nivel_sal.get(ventana[-1] + timedelta(hours=1)) == mejor:
+    ventana.append(ventana[-1] + timedelta(hours=1))
+if mejor == "B":
+    titulo = (f"Sal entre las {ventana[0]:%H:%M} y las {ventana[-1]:%H:%M}." if len(ventana) > 1
+              else f"Sal a las {ventana[0]:%H:%M}.")
+else:
+    titulo = f"No hay ventana sin riesgo. La menos riesgosa: {ventana[0]:%H:%M}."
 
-vista = plan[["salida_lima", "nivel", "punto_critico"]].copy()
-vista.insert(1, " ", vista.nivel.map(ICONO))
-vista.columns = ["Salida (Lima)", " ", "Riesgo", "Punto más crítico"]
-st.subheader("1. Riesgo según la hora de salida")
-st.dataframe(vista, hide_index=True, width="stretch", height=300)
+# aviso: primer bloque de salidas con el mayor riesgo
+peor_n = max(nivel_sal.values(), key="BMA".index)
+if peor_n == "B":
+    aviso_txt, aviso_n = "Todas las salidas analizadas tienen riesgo bajo en los pasos.", "B"
+else:
+    bloque = [s for s, n in nivel_sal.items() if n == peor_n]
+    j = 1
+    while j < len(bloque) and bloque[j] - bloque[j - 1] == timedelta(hours=1):
+        j += 1
+    bloque = bloque[:j]
+    pts = [V.peor(dict(viajes)[s]) for s in bloque]
+    p0 = pts[0]["punto"]
+    horas = [d["paso"] for d in pts if d["punto"] == p0]
+    motivo = ui.NOMBRE_RIESGO[pts[0]["principal"]]
+    rango = (f"entre las {bloque[0]:%H:%M} y las {bloque[-1]:%H:%M}" if len(bloque) > 1 else f"a las {bloque[0]:%H:%M}")
+    cruce = (f"de {horas[0]:%H:%M} a {horas[-1]:%H:%M}" if len(horas) > 1 else f"a las {horas[0]:%H:%M}")
+    aviso_txt = f"Si sales {rango}, cruzarías {p0} {cruce}, con posible {motivo}."
+    aviso_n = peor_n
 
-# --- 2. Plan de viaje sin conexión ---------------------------------------------
-st.subheader("2. Plan de viaje sin conexión")
-st.caption("Se genera antes de salir. En la puna puede no haber señal: el conductor lo guarda en su celular.")
-opciones = list(plan.salida_lima)
-elegida = st.selectbox("Hora de salida", opciones, index=opciones.index(mejor.salida_lima))
-s_dt = salidas[opciones.index(elegida)]
-texto = plan_offline(tabla, rutas, ruta, s_dt, th)
-st.code(texto, language=None)
-st.download_button("Descargar plan (.txt)", texto, file_name=f"plan_{ruta}_{s_dt:%Y%m%d_%H%M}.txt")
+tabla_horas = [s for s, _ in viajes][:8]
 
-# --- 3. Unblur frente a GFS en el paso ----------------------------------------
-st.subheader(f"3. {paso}: Unblur (3 km) frente a GFS (27 km)")
-p = rutas[(rutas.ruta == ruta) & (rutas.punto == paso)].iloc[0]
-serie = pd.DataFrame({
-    "Unblur 3 km": Y[:, p.fila, p.col, 1] - 273.15,
-    "GFS 27 km": Yg[:, p.fila, p.col, 1] - 273.15,
-}, index=[a_lima(t) for t in times])
-st.line_chart(serie, y_label="Temperatura (°C)")
-dif = (serie["GFS 27 km"] - serie["Unblur 3 km"]).mean()
-st.caption(f"Altitud del paso: {int(p.altitud_m)} m. Diferencia media GFS − Unblur: {dif:+.1f} °C.")
 
-k = int(np.argmin(Y[:, p.fila, p.col, 1]))
-fig, ax = plt.subplots(1, 2, figsize=(9, 6), constrained_layout=True)
-ext = [static["wrf_lons"].min(), static["wrf_lons"].max(), static["wrf_lats"].min(), static["wrf_lats"].max()]
-vmin, vmax = np.percentile(Y[k, ..., 1] - 273.15, [2, 98])
-for a, (nombre, M) in zip(ax, [("GFS 27 km", Yg), ("Unblur 3 km", Y)]):
-    im = a.imshow(M[k, ..., 1] - 273.15, origin="lower", extent=ext, cmap="coolwarm", vmin=vmin, vmax=vmax)
-    a.plot(r_ruta.lon, r_ruta.lat, "k.-", lw=1)
-    a.plot(p.lon, p.lat, "k^", ms=9)
-    a.set_title(nombre); a.set_xlabel("Longitud")
-ax[0].set_ylabel("Latitud")
-fig.colorbar(im, ax=ax, shrink=0.6, label="°C")
-fig.suptitle(f"Temperatura a las {a_lima(times[k]):%a %d/%m %H:%M} (hora más fría en el paso)")
-st.pyplot(fig)
+def selector(clave, opciones, defecto):
+    return st.segmented_control("Salida", opciones, format_func=lambda s: s.strftime("%H:%M"), default=defecto,
+                                key=clave, label_visibility="collapsed") or defecto
 
-# --- 4. Dónde alerta cada uno ----------------------------------------------
-st.subheader("4. Horas con riesgo ALTO en cada punto: Unblur frente a GFS")
-st.caption("El GFS mezcla valles y cumbres en celdas de 27 km: puede alertar donde no hay riesgo "
-           "y no ver el riesgo en los pasos más altos.")
-comp = (pd.DataFrame({
-    "Punto": r_ruta.punto.values,
-    "Altitud (m)": r_ruta.altitud_m.astype(int).values,
-    "Unblur 3 km": [int((tabla_u[(tabla_u.ruta == ruta) & (tabla_u.punto == q)].nivel == "ALTO").sum()) for q in r_ruta.punto],
-    "GFS 27 km": [int((tabla_g[(tabla_g.ruta == ruta) & (tabla_g.punto == q)].nivel == "ALTO").sum()) for q in r_ruta.punto],
-}))
-st.dataframe(comp, hide_index=True, width="stretch")
 
-st.divider()
-st.caption("Unblur Vía pronostica condiciones del tiempo, no accidentes. No incluye lluvia ni nubosidad: "
-           "el riesgo de hielo es una aproximación. Es una ayuda para decidir, no una garantía.")
+# --- Pantallas ----------------------------------------------------------------------
+if st.session_state.vista == "inicio":
+    caras = [(s.strftime("%H:%M"), nivel_sal[s], s in ventana) for s, _ in viajes]
+    html(ui.hero(RUTAS_TXT[ruta], titulo, aviso_txt, aviso_n, caras,
+                    ui.ilustracion(nombre(paso_alto.punto), int(paso_alto.altitud_m))))
+    izq, der = st.columns([1.75, 1], gap="medium")
+    with izq:
+        defecto = ventana[0] if ventana[0] in tabla_horas else tabla_horas[0]
+        st.markdown('<div class="etiqueta">ELIGE UNA SALIDA</div>', unsafe_allow_html=True)
+        sel = selector("sal_inicio", tabla_horas, defecto)
+        filas = []
+        for s in tabla_horas:
+            v = dict(viajes)[s]
+            dia = DIAS[s.weekday()] if s.date() != base.date() else ""
+            filas.append((s.strftime("%H:%M"), dia, [(d["hhmm"], d["n"], d["principal"]) for d in v]))
+        html(ui.tabla_salidas([d["punto"] for d in viajes[0][1]], filas, sel.strftime("%H:%M")))
+    with der:
+        v = dict(viajes)[sel]
+        n = V.peor(v)["n"]
+        p = V.peor(v)
+        if n == "B":
+            frio = min(v, key=lambda d: d["t"])
+            ver = f"Buena hora para salir: {frio['punto']} a las {frio['hhmm']} con {frio['t']:.1f} °C."
+        else:
+            ver = f"{'Precaución' if n == 'M' else 'Mejor no salir a esta hora'}: {ui.NOMBRE_RIESGO[p['principal']]} en {p['punto']} a las {p['hhmm']}."
+        llegada = v[-1]["paso"]
+        lleg = f"a {v[-1]['punto']} {llegada:%H:%M}" + (f" ({DIAS[llegada.weekday()]})" if llegada.date() != sel.date() else "")
+        html(ui.panel_salida(sel.strftime("%H:%M"), lleg, n, ver,
+                                [(d["punto"], d["hhmm"], d["t"], estado(d), d["n"]) for d in v]))
+        st.session_state.salida = sel
+        if st.button("Ver el mapa del viaje", type="primary", use_container_width=True):
+            st.session_state.vista = "mapa"; st.rerun()
+        if st.button("Plan para el conductor (sin señal)", type="secondary", use_container_width=True):
+            st.session_state.vista = "plan"; st.rerun()
+
+elif st.session_state.vista == "mapa":
+    izq, der = st.columns([2.6, 1], gap="medium")
+    with der:
+        with st.container(key="panel"):
+            html(ui.TOLDO.replace("border-radius:20px 20px 0 0", "border-radius:0;margin:0 -16px"))
+            vista = st.segmented_control("Vista", ["unblur", "gfs"], default="unblur", key="vista_mapa",
+                                         format_func={"unblur": "Unblur · 3 km", "gfs": "GFS · 27 km"}.get,
+                                         label_visibility="collapsed") or "unblur"
+            defecto = st.session_state.get("salida", tabla_horas[0])
+            sel = selector("sal_mapa", tabla_horas, defecto if defecto in tabla_horas else tabla_horas[0])
+            v = dict(viajes)[sel] if vista == "unblur" else Vg.puntos(sel)
+            html(ui.lista_puntos([(d["punto"], d["hhmm"], d["t"], d["hr"], d["n"], d["niveles"]) for d in v]))
+            if st.button("Plan para el conductor", type="primary", use_container_width=True):
+                st.session_state.salida = sel; st.session_state.vista = "plan"; st.rerun()
+            if st.button("← Volver al horario", type="secondary", use_container_width=True):
+                st.session_state.vista = "inicio"; st.rerun()
+    with izq:
+        vu, vg = dict(viajes)[sel], Vg.puntos(sel)
+        if vista == "unblur":
+            p = V.peor(vu)
+            if p["n"] == "B":
+                frio = min(vu, key=lambda d: d["t"])
+                guia = ("#2f8a5b", ["¡Buen viaje!", f"Saliendo a las {sel:%H:%M}, todo el", "tramo está en riesgo bajo.",
+                                    f"Lo más frío: {frio['punto']} {frio['t']:.1f} °C."])
+            else:
+                guia = ("#d0335c" if p["n"] == "A" else "#b9790a",
+                        [f"¡Ojo! Si sales a las {sel:%H:%M},", f"pasas {p['punto']} a las {p['hhmm']}",
+                         f"con {p['t']:.1f} °C: {ui.NOMBRE_RIESGO[p['principal']]}.",
+                         f"Mejor sal a las {ventana[0]:%H:%M}." if mejor == "B" else "Coordina con la base."])
+        else:
+            no_ve = [a["punto"] for a, b in zip(vu, vg) if "BMA".index(b["n"]) < "BMA".index(a["n"])]
+            falsa = [a["punto"] for a, b in zip(vu, vg) if "BMA".index(b["n"]) > "BMA".index(a["n"])]
+            lineas = ["Con el GFS todo se ve borroso:"]
+            if no_ve:
+                lineas.append(f"no ve el riesgo en {no_ve[0]}")
+            if falsa:
+                lineas.append(f"y da falsa alarma en {falsa[0]}." if no_ve else f"da falsa alarma en {falsa[0]}.")
+            if not no_ve and not falsa:
+                lineas += ["a esta hora coincide con", "Unblur. Prueba otra salida."]
+            else:
+                lineas.append("Por eso bajamos a 3 km.")
+            guia = ("#b9790a", lineas)
+        html(ui.mapa([(d["punto"], d["hhmm"], d["alt"], d["n"]) for d in v], vista, guia,
+                        RUTAS_TXT[ruta].split(" → ")[0], ruta == "Lima-Huaraz"))
+
+else:  # plan para el conductor
+    sel = st.session_state.get("salida", ventana[0])
+    v = dict(viajes).get(sel) or viajes[0][1]
+    p = V.peor(v)
+    if p["n"] == "B":
+        frio = min(v, key=lambda d: d["t"])
+        resumen = f"Todo el tramo en riesgo bajo. Lo más frío: {frio['punto']} a las {frio['hhmm']}, {frio['t']:.0f} °C."
+    else:
+        resumen = f"Cuidado: {ui.NOMBRE_RIESGO[p['principal']]} en {p['punto']} ({p['hhmm']})."
+    pasos = []
+    for k, d in enumerate(v):
+        nota = "Punto más alto" + f" ({d['alt']} m)" if d["alt"] == max(x["alt"] for x in v) else ""
+        pasos.append((d["punto"], d["hhmm"], d["n"], f"{d['t']:.0f} °C · {estado(d)}", nota))
+    alerta = None
+    if aviso_n != "B" and sel not in [s for s in nivel_sal if nivel_sal[s] == peor_n]:
+        alerta = aviso_txt + " Avisa a la base antes de cambiar la hora."
+    tel = ui.telefono(RUTAS_TXT[ruta], fecha_txt(sel), sel.strftime("%H:%M"), resumen, p["n"], pasos, alerta)
+    izq, der = st.columns([1, 1.1], gap="large")
+    with izq:
+        html(tel)
+    with der:
+        st.markdown("## Plan del conductor")
+        st.markdown("El jefe de operaciones lo envía antes de salir. El conductor lo guarda en el celular "
+                    "y **lo puede abrir sin señal** en la puna.")
+        st.download_button("Guardar plan (abre sin señal)", ui.pagina_offline(tel, "Plan de viaje · Unblur Vía"),
+                           file_name=f"plan_{ruta}_{sel:%Y%m%d_%H%M}.html", mime="text/html", type="primary",
+                           use_container_width=True)
+        st.markdown('<div class="etiqueta">MENSAJE PARA WHATSAPP</div>', unsafe_allow_html=True)
+        st.code(plan_offline(tabla_u, rutas, ruta, sel, th), language=None, wrap_lines=True)
+        if st.button("← Volver al horario", type="secondary", use_container_width=True):
+            st.session_state.vista = "inicio"; st.rerun()
+
+st.markdown('<div class="pie">Es un pronóstico, no una garantía. Confirma el estado de la vía antes de salir. '
+            'Modelo Unblur (3 km) entrenado en la Hackathon IA PUCP 2026 sobre GFS de Open-Meteo.</div>',
+            unsafe_allow_html=True)
