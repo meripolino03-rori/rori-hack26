@@ -1,0 +1,29 @@
+# Umbrales de Unblur Vía.
+# Calibrados con la salida WRF de train (feb-jun 2024) en los pasos de altura.
+# Valores provisionales, pendientes de validar con transportistas y mentores.
+# Los umbrales se mantienen en este archivo y no dentro del código.
+
+hielo:            # temperatura del aire a 2 m; en noches despejadas el asfalto suele estar más frío
+  alto:  {t_max: 1.0, dif_rocio_max: 2.0}   # T <= 1 °C con aire casi saturado: posible escarcha o hielo
+  medio: {t_max: 3.0, dif_rocio_max: 3.0}
+  t_helada: 0.0                              # T <= 0 °C: siempre nivel alto
+
+calzada:          # posible escarcha en calzada (aproximación: el modelo no incluye nubosidad)
+  t_min: 0.0      # aire entre 0 y 2.5 °C: el asfalto puede estar bajo 0 °C aunque el aire no lo esté
+  t_max: 2.5
+  hr_min: 90.0    # aire cerca de la saturación
+  viento_max: 2.8 # m/s (unos 10 km/h): con poco viento el aire frío se queda pegado a la vía
+  nivel: 1        # 1 = medio. Se reporta como medio por ser una aproximación
+
+neblina:          # humedad muy alta con poco viento: neblina persistente
+  alto:  {hr_min: 99.0, viento_max: 3.0}
+  medio: {hr_min: 95.0}
+
+viento:           # velocidad del viento a 10 m, en m/s
+  alto:  8.0
+  medio: 6.0
+
+acciones:         # texto de acción por nivel para el plan de viaje (sin límites de velocidad)
+  BAJO:  "Condiciones normales."
+  MEDIO: "Extremar precaución y mantener distancia."
+  ALTO:  "Riesgo alto: evaluar retrasar la salida o coordinar con la base."
