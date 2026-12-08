@@ -46,8 +46,8 @@ st.set_page_config(page_title="Unblur Vía", page_icon="🚌", layout="wide", in
 st.markdown("""<style>
 @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&family=Inter:wght@400;600;700;800&display=swap');
 [data-testid="stAppViewContainer"] {background: #f2efe9;}
-.st-key-horario {background:#faf8f4; border-radius:24px; padding:12px 16px 10px 16px; box-shadow:0 10px 30px rgba(35,38,46,.08), inset 0 1px 0 #fff;}
-.st-key-tarjeta {background:#faf8f4;box-shadow:0 10px 30px rgba(35,38,46,.08), inset 0 1px 0 #fff; border-radius:24px; padding:16px 18px; overflow:hidden;}
+.st-key-horario {background:#faf8f4; border-radius:24px; padding:16px 20px; box-shadow:0 10px 30px rgba(35,38,46,.08), inset 0 1px 0 #fff;}
+.st-key-tarjeta {background:#faf8f4;box-shadow:0 10px 30px rgba(35,38,46,.08), inset 0 1px 0 #fff; border-radius:24px; padding:16px 20px; overflow:hidden;}
 .st-key-tarjeta div.stButton > button {border-radius:999px !important; min-height:40px;}
 .st-key-tarjeta div.stButton > button[kind="primary"] {background:#1f56e0 !important; color:#fff !important; border:none !important; box-shadow:0 8px 18px rgba(31,86,224,.3) !important; font-weight:700 !important; font-size:16px !important; min-height:46px !important;}
 .st-key-tarjeta div.stButton > button[kind="primary"]:hover {background:#2a63f0 !important;}
@@ -58,6 +58,7 @@ st.markdown("""<style>
 .st-key-rutas [data-testid="stButtonGroup"] button {border-radius:999px !important; background:#faf8f4; border:none; box-shadow:0 4px 12px rgba(35,38,46,.07); min-height:38px !important; padding:2px 14px !important;}
 .st-key-rutas [data-testid="stButtonGroup"] > div, .st-key-horario [data-testid="stButtonGroup"] > div {gap:6px !important; flex-wrap:wrap !important;}
 .st-key-horario [data-testid="stButtonGroup"] button {min-height:30px !important; padding:0 12px !important; font-size:13px !important; border-radius:999px !important; border:none !important; background:#f2efe9; box-shadow:inset 0 1px 2px rgba(35,38,46,.08);}
+.st-key-horario [data-testid="stButtonGroup"] > div {background:#e6efff; padding:4px; border-radius:999px; box-shadow:0 0 0 2px #1f56e0 inset;}
 .st-key-horario [data-testid="stSelectbox"] div[data-baseweb="select"] > div {min-height:32px; border-radius:10px;}
 [data-testid="stHeader"] {background: transparent;}
 [data-testid="stSidebar"], [data-testid="collapsedControl"] {display: none;}
@@ -303,7 +304,7 @@ if st.session_state.vista == "inicio":
             vv = dict(viajes)[s]
             dia = DIAS[s.weekday()] if s.date() != base.date() else ""
             filas += ui2.fila_viaje(s.strftime("%H:%M"), dia, vv[-1]["hhmm"],
-                                    [(d["hhmm"], d["n"], d["principal"]) for d in vv], s == sel, noche(s))
+                                    [(d["hhmm"], d["n"], d["principal"], d["punto"]) for d in vv], s == sel, noche(s))
         html(ui2.horario([d["punto"] for d in v], filas))
     with der, st.container(key="tarjeta"):
         v = dict(viajes)[sel]

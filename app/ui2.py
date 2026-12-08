@@ -4,7 +4,7 @@ Unblur Vía · Pantalla de inicio (diseño azul noche).
 from iconos3d import icono
 
 NAVY, AZ, AM, ROSA = "#23262e", "#1f56e0", "#ffc247", "#ff6a5c"
-FONDO_N = {"B": "#1f2a66", "M": AM, "A": ROSA}
+FONDO_N = {"B": "rgba(255,255,255,.16)", "M": AM, "A": ROSA}
 TIPO = {"hielo": "Hielo", "calzada": "Escarcha", "neblina": "Neblina", "viento": "Viento"}
 ICONO = {"hielo": "hielo", "calzada": "frio", "neblina": "neblina", "viento": "viento"}
 
@@ -29,8 +29,7 @@ def marca():
 
 def ficha(hora, n, tipo, elegida, noche):
     if elegida:
-        ic = (f'<span style="width:22px;height:22px;border-radius:50%;background:{AZ};color:#fff;display:flex;align-items:center;'
-              f'justify-content:center;font-weight:900;font-size:13px">✓</span>')
+        ic = icono("ok", 22)
         lab, bg, col, brd = "Elegida", "#fff", NAVY, f"3px solid {AZ}"
     else:
         ic = icono(ICONO[tipo] if tipo else ("luna" if noche else "sol"), 22)
@@ -70,6 +69,7 @@ def hero(etiqueta, titulo_a, titulo_b, aviso, aviso_n, fichas_html, porque, lima
 <div style="font-family:Poppins,sans-serif;font-weight:700;font-size:34px;line-height:1.1;display:flex;align-items:center;gap:12px;flex-wrap:wrap">{titulo_a}
 <span style="background:#fff;color:{AZ};border-radius:999px;padding:2px 18px">{titulo_b}</span></div>
 <div style="background:{col_av[0]};color:{col_av[1]};border-radius:12px;padding:9px 14px;font-weight:700;font-size:14px;display:flex;gap:10px;align-items:center;max-width:820px">{icono(aviso_ic if aviso_n != "B" else "luna", 24)}<span>{aviso}</span></div>
+<div style="display:flex;gap:8px;align-items:center">{fichas_html}</div>
 </div>
 <div style="width:440px;flex:none;position:relative;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:18px;padding:8px 18px">
 <div style="font-family:Poppins,sans-serif;font-weight:700;font-size:17px;margin-bottom:2px">¿Por qué esta hora?</div>{_porque(porque)}</div></div>'''
@@ -82,7 +82,7 @@ def fila_viaje(hora, dia, llega, puntos, sel, noche):
     xs = [24 + (W - 48) * k / max(n_pts - 1, 1) for k in range(n_pts)]
     peor = "A" if any(p[1] == "A" for p in puntos) else ("M" if any(p[1] == "M" for p in puntos) else "B")
     lin = f'<svg width="{W}" height="34" viewBox="0 0 {W} 34"><line x1="{xs[0]}" y1="11" x2="{xs[-1]}" y2="11" stroke="#dcdfe6" stroke-width="4" stroke-linecap="round"/>'
-    for (hh, n, t), x in zip(puntos, xs):
+    for (hh, n, t, *_), x in zip(puntos, xs):
         if n == "B":
             lin += f'<circle cx="{x}" cy="11" r="5.5" fill="#fff" stroke="#cfd6e2" stroke-width="3"/>'
         else:
@@ -91,17 +91,22 @@ def fila_viaje(hora, dia, llega, puntos, sel, noche):
                 f'fill="{NAVY if n != "B" else "#6b7080"}">{hh}</text>')
     lin += "</svg>"
     riesgos = [p for p in puntos if p[1] != "B"]
+    base_pill = ('height:26px;width:100%;box-sizing:border-box;border-radius:999px;display:flex;align-items:center;gap:6px;padding:0 12px 0 5px;'
+                 'font-size:12px;white-space:nowrap;overflow:hidden;')
     if riesgos:
-        hh, n, t = next(p for p in puntos if p[1] == peor)
-        txt = f'Riesgo {"ALTO " if n == "A" else ""}de {TIPO[t].lower()} · {hh}'
+        p0 = next(p for p in puntos if p[1] == peor)
+        hh, n, t = p0[:3]
+        lugar = p0[3] if len(p0) > 3 else ""
         otros = sorted({TIPO[p[2]].lower() for p in riesgos if p[2] != t})
-        if otros:
-            txt += " · y " + " y ".join(otros)
-        pill = f'<span style="background:{AM if peor == "M" else ROSA};color:{NAVY}">{txt}</span>'
+        txt = (f'<b>{TIPO[t]}{" fuerte" if n == "A" else ""}</b>&nbsp;en {lugar} · <b>{hh}</b>'
+               + (f'<span style="opacity:.75">&nbsp;+ {" y ".join(otros)}</span>' if otros else ""))
+        pill = (f'<span style="{base_pill}background:{AM if peor == "M" else ROSA};color:{NAVY}">'
+                f'<span style="flex:none;width:20px;height:20px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center">{icono(ICONO[t], 15)}</span>'
+                f'<span style="overflow:hidden;text-overflow:ellipsis">{txt}</span></span>')
     else:
-        pill = '<span style="background:#e9ecf2;color:#3e4452">✓ Viaje sin alertas</span>'
-    pill = pill.replace('<span style="', '<span style="height:25px;width:100%;box-sizing:border-box;border-radius:999px;display:flex;align-items:center;'
-                                         'justify-content:center;font-weight:800;font-size:11.5px;white-space:nowrap;')
+        pill = (f'<span style="{base_pill}background:#e9ecf2;color:#3e4452;font-weight:700">'
+                f'<span style="flex:none;width:20px;height:20px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center">{icono("ok", 15)}</span>'
+                f'Viaje sin alertas</span>')
     ic = icono("luna" if noche else "sol", 24) if peor == "B" else icono(ICONO[next(p for p in puntos if p[1] == peor)[2]], 24)
     tag = f'<span style="font-size:10.5px;color:#6b7080;margin-left:4px">{dia}</span>' if dia else ""
     return (f'<div style="display:grid;grid-template-columns:30px 76px 480px minmax(200px,1fr);align-items:center;gap:8px;padding:0 10px;border-radius:12px;'
@@ -133,12 +138,12 @@ def horario(nombres, filas_html):
 
 
 def tarjeta(hora, llegada, n, frio_txt, frio_t, gfs_t, dif, punto):
-    badge = {"B": "✓ Sin alertas", "M": "Riesgo medio", "A": "Riesgo alto"}[n]
+    badge = {"B": "Sin alertas", "M": "Riesgo medio", "A": "Riesgo alto"}[n]
+    badge_ic = icono("ok" if n == "B" else "hielo", 16)
     dif_txt = (f"lo ve {abs(dif):.1f} °C más {'cálido' if dif > 0 else 'frío'}" if abs(dif) >= 0.3 else "coincide con Unblur")
     return f'''<div style="font-family:Inter,sans-serif;color:{NAVY};position:relative">
-<div style="position:absolute;right:-30px;top:-20px;opacity:.18">{icono("hielo", 130)}</div>
 <div style="display:flex;justify-content:space-between;align-items:center;position:relative"><span style="font-size:11px;font-weight:800;letter-spacing:1.4px;color:#6b7080">SALIDA ELEGIDA</span>
-<span style="background:#e9ecf2;color:{NAVY};border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700">{badge}</span></div>
+<span style="background:#e9ecf2;color:{NAVY};border-radius:999px;padding:3px 10px 3px 5px;font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:5px">{badge_ic}{badge}</span></div>
 <div style="font-family:Poppins,sans-serif;font-weight:700;font-size:48px;line-height:1.05;margin-top:4px;color:{AZ}">{hora}</div>
 <div style="font-size:13px;font-weight:600;margin-bottom:8px">{llegada}</div>
 <div style="background:#f2efe9;color:{NAVY};border-radius:16px;padding:8px 12px;display:flex;align-items:center;gap:10px;margin-bottom:8px">
