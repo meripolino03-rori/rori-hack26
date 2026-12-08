@@ -5,3 +5,4 @@ PyYAML==6.0.4
 requests==2.34.2
 streamlit==1.68.0
 torch==2.15.0
+pydeck==0.9.3

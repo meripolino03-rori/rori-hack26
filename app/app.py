@@ -14,6 +14,7 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
+import relieve
 import ui
 
 
@@ -91,7 +92,8 @@ def correr(fuente_key):
         X, times = d["X"], d["times"]
     times = np.asarray(times).astype(str)
     Y, Yg = modelo.predecir(X, times), gfs_a_3km(X, static)
-    return times, riesgo_por_punto(Y, times, rutas, th), riesgo_por_punto(Yg, times, rutas, th), aviso
+    temp = {"unblur": Y[..., 1] - 273.15, "gfs": Yg[..., 1] - 273.15}
+    return times, riesgo_por_punto(Y, times, rutas, th), riesgo_por_punto(Yg, times, rutas, th), aviso, temp
 
 
 def lima(t):
@@ -125,6 +127,7 @@ class Viajes:
             n = ui.LETRA[f.nivel]
             principal = next((k for k in ORDEN_RIESGO if niveles[k] == n), None) if n != "B" else None
             out.append(dict(punto=nombre(p.punto), alt=int(p.altitud_m), paso=paso, hhmm=paso.strftime("%H:%M"),
+                            lat=float(p.lat), lon=float(p.lon), tutc=t,
                             t=f.T_C, hr=f.HR, viento=f.viento_ms * 3.6, n=n, niveles=niveles, principal=principal))
         return out
 
@@ -146,7 +149,7 @@ if "vista" not in st.session_state:
 static, modelo, rutas, th = recursos()
 
 fuente_key = st.session_state.get("fuente", list(FUENTES)[0])
-times, tabla_u, tabla_g, aviso = correr(fuente_key)
+times, tabla_u, tabla_g, aviso, temp = correr(fuente_key)
 ini, fin = lima(times[0]), lima(times[-1])
 base = (ini + timedelta(hours=2)).replace(minute=0)
 base = base.replace(hour=18) if base.hour <= 18 else (base + timedelta(days=1)).replace(hour=18)
@@ -267,6 +270,8 @@ elif st.session_state.vista == "mapa":
     with der:
         with st.container(key="panel"):
             html(ui.TOLDO.replace("border-radius:20px 20px 0 0", "border-radius:0;margin:0 -16px"))
+            modo = st.segmented_control("Mapa", ["Ilustrado", "Relieve 3D"], default="Ilustrado", key="modo_mapa",
+                                        label_visibility="collapsed") or "Ilustrado"
             vista = st.segmented_control("Vista", ["unblur", "gfs"], default="unblur", key="vista_mapa",
                                          format_func={"unblur": "Unblur · 3 km", "gfs": "GFS · 27 km"}.get,
                                          label_visibility="collapsed") or "unblur"
@@ -305,8 +310,18 @@ elif st.session_state.vista == "mapa":
             else:
                 lineas.append("Por eso bajamos a 3 km.")
             guia = ("#b9790a", lineas)
-        html(ui.mapa([(d["punto"], d["hhmm"], d["alt"], d["n"]) for d in v], vista, guia,
-                        RUTAS_TXT[ruta].split(" → ")[0], ruta == "Lima-Huaraz"))
+        if modo == "Ilustrado":
+            html(ui.mapa([(d["punto"], d["hhmm"], d["alt"], d["n"]) for d in v], vista, guia,
+                         RUTAS_TXT[ruta].split(" → ")[0], ruta == "Lima-Huaraz"))
+        else:
+            alto = max(v, key=lambda d: d["alt"])
+            k = list(times).index(alto["tutc"])
+            fuente_txt = "Unblur · 3 km" if vista == "unblur" else "GFS interpolado · 27 km"
+            html(f'''<div style="{ui.GLASS};padding:8px 14px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;font-family:Inter,sans-serif;color:#1f3a68">
+<span style="font-family:Poppins,sans-serif;font-weight:600;font-size:15px">Relieve 3D · temperatura a las {alto["hhmm"]}</span>
+<span style="font-size:12.5px;color:#3d5a8a">cuando el bus cruza {alto["punto"]} ({alto["alt"]} m) · {fuente_txt} · arrastra para girar 360°</span>
+<span style="margin-left:auto">{relieve.leyenda_temp()}</span></div>''')
+            st.pydeck_chart(relieve.deck(static, temp[vista][k], v), height=560, use_container_width=True)
 
 else:  # plan para el conductor
     sel = st.session_state.get("salida", ventana[0])
