@@ -20,17 +20,17 @@ El encoder procesa el GFS en su malla de 27 km. Luego se interpola a 3 km con `g
 - un mapa estático aprendido,
 - el GFS interpolado de la hora t.
 
-Después vienen bloques residuales con convoluciones dilatadas (1, 2, 4 y 8), para ver valles y laderas a varias escalas. La red predice la **corrección** sobre una base, normalizada por variable. La base puede ser la climatología horaria o el GFS interpolado, que sigue mejor el cambio de estación. La versión final puede promediar ambos modelos si eso mejora en validación.
+Después vienen bloques residuales con convoluciones dilatadas (1, 2, 4 y 8), para ver valles y laderas a varias escalas. La red predice la **corrección** sobre una base, normalizada por variable. La base puede ser la climatología horaria o el GFS interpolado, que sigue mejor el cambio de estación. La versión final promedia ambos modelos (0.6 · GFS + 0.4 · climatología), un peso elegido en validación: la mezcla mejoró la validación de 0.3435 a 0.3751 y el leaderboard público de 0.47404 a 0.49455.
 
 La pérdida es el MSE sobre la corrección normalizada, lo que equivale a pesar cada variable por su error climatológico, como la métrica. Validamos con un corte temporal: entrenamos hasta el 15 de junio de 2024 y validamos desde el 16 de junio, solo en las horas que evalúa Kaggle (00, 03, …, 21 UTC). El modelo final se reentrena con todo el train y promedia varias semillas fijas.
 
 | | |
 |---|---|
-| Arquitectura | CNN residual con convoluciones dilatadas, corrección sobre climatología o GFS y ensamble de semillas |
-| Parámetros / tamaño de los pesos | ≈ 317 mil parámetros por modelo · 1.3 MB por semilla |
-| Score en el leaderboard público | 0.47404 (v3) · [actualizar si la v5 mejora] |
-| Score en tu validación local | [completar con la tabla del notebook] |
-| Tiempo de inferencia (24 horas de pronóstico) y hardware | < 1 s por modelo en CPU (Intel Xeon de 2 núcleos); el ensamble completo tarda pocos segundos |
+| Arquitectura | CNN residual con convoluciones dilatadas. Final: mezcla 0.6 · modelo anclado al GFS + 0.4 · modelo anclado a la climatología, cada uno con 3 semillas |
+| Parámetros / tamaño de los pesos | ≈ 317 mil parámetros por modelo · 6 modelos (2 × 3 semillas) · ≈ 7.7 MB en total |
+| Score en el leaderboard público | **0.49455** (v5, mezcla) · antes 0.47404 (v3) y 0.46262 (v2) |
+| Score en tu validación local | 0.3751 (mezcla) · 0.3578 (anclado al GFS) · 0.3435 (anclado a la climatología). Validación desde el 16/06/2024, solo horas evaluadas |
+| Tiempo de inferencia (24 horas de pronóstico) y hardware | ≈ 0.3 s por modelo en CPU (Intel Xeon de 2 núcleos); los 6 modelos en unos 2 s. Entrenamiento completo: 20 min en GPU T4 de Kaggle |
 
 ## 2. ¿Para quién es y qué problema le resuelve?
 
@@ -76,7 +76,7 @@ No usamos LLM: todos los textos se arman con las cifras del modelo, para que la 
 ## 6. Limitaciones y próximos pasos
 
 **Limitaciones del modelo**
-- **Cambio de estación.** El train cubre de febrero a junio, meses húmedos; el test, julio y agosto, más secos y fríos. La humedad del WRF cae de alrededor del 81 % (marzo–abril) al 61 % (junio). Mitigamos esto con la variante anclada al GFS, que sigue la estación, pero la humedad sigue siendo la variable menos confiable.
+- **Cambio de estación.** El train cubre de febrero a junio, meses húmedos; el test, julio y agosto, más secos y fríos. La humedad del WRF cae de alrededor del 81 % (marzo–abril) al 61 % (junio). Lo mitigamos anclando un modelo al GFS, que sí sigue la estación: el error de humedad en validación bajó de 9.99 a 9.37 puntos de HR. Aun así, la humedad sigue siendo la variable menos confiable.
 - **Sin nubosidad ni radiación.** Por eso la escarcha en calzada es una aproximación: el asfalto puede estar bajo 0 °C aunque el aire no lo esté.
 - **Lo que no vemos.** Solo hay 4 variables a 2 y 10 m. No hay lluvia ni nieve, y la resolución de 3 km aún suaviza las quebradas más angostas.
 
