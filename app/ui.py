@@ -40,7 +40,7 @@ def imgs(html):
         i = j
     return "".join(out)
 
-AZUL, TINTA, GRIS = "#2f62c9", "#1f3a68", "#6b80a8"
+AZUL, TINTA, GRIS = "#3d5af1", "#141c48", "#6b739a"
 COL = {"B": ("#2f8a5b", "#e3f5ea"), "M": ("#b9790a", "#fff2d6"), "A": ("#d0335c", "#ffe3ea")}
 TXT = {"B": "bajo", "M": "medio", "A": "alto"}
 LETRA = {"BAJO": "B", "MEDIO": "M", "ALTO": "A"}
@@ -53,12 +53,8 @@ CAL = '<path d="M5 21L9 4M19 21L15 4"/><path d="M10.5 12.5h3M12 11v3"/>'
 ICONOS = {"hielo": COPO, "calzada": CAL, "neblina": NIEB, "viento": VIEN}
 NOMBRE_RIESGO = {"hielo": "hielo", "calzada": "escarcha en calzada", "neblina": "neblina", "viento": "viento fuerte"}
 
-GLASS = ("background:rgba(255,255,255,0.62);border:2px solid rgba(255,255,255,0.95);"
-         "box-shadow:0 12px 28px rgba(47,98,201,0.14);border-radius:22px")
-TOLDO = ('<div style="height:12px;background:repeating-linear-gradient(90deg,#2f62c9 0 44px,#fdfbf4 44px 88px);'
-         'border-radius:20px 20px 0 0;position:relative"><div style="position:absolute;left:0;right:0;bottom:-7px;'
-         'height:7px;background:radial-gradient(circle at 22px 0,#2f62c9 21px,transparent 22px) 0 0/88px 7px repeat-x">'
-         '</div></div>')
+GLASS = "background:#ffffff;border:none;box-shadow:0 8px 24px rgba(20,28,72,.06);border-radius:24px"
+TOLDO = ""
 
 
 def ico(p, c, s=14):
@@ -371,6 +367,8 @@ def lista_puntos(filas):
 
 
 def telefono(ruta_txt, fecha_txt, salida, resumen, resumen_nivel, pasos, alerta):
+    from ui2 import logo
+    logo_html = logo(24)
     """pasos: (nombre, hhmm, nivel, estado, nota). Página independiente que funciona sin conexión."""
     lst = ""
     for i, (n, h, r, est, nota) in enumerate(pasos):
@@ -385,14 +383,14 @@ def telefono(ruta_txt, fecha_txt, salida, resumen, resumen_nivel, pasos, alerta)
     rc, rf = COL[resumen_nivel]
     alerta_html = (f'<div style="background:#ffe3ea;border:1.6px solid #d0335c;border-radius:12px;padding:8px 10px;font-size:12.5px;'
                    f'font-weight:600;color:#a32748">{alerta}</div>') if alerta else ""
-    return f'''<div style="width:330px;max-width:100%;margin:0 auto;box-sizing:border-box;border-radius:40px;background:#1f3a68;padding:9px;box-shadow:0 24px 50px rgba(20,40,80,.3);font-family:Inter,sans-serif;color:{TINTA}">
-<div style="border-radius:34px;overflow:hidden;background:linear-gradient(180deg,#cfe5fb 0%,#eef5ff 40%,#f7faff 100%);display:flex;flex-direction:column">
-<div style="height:12px;margin-top:12px;background:repeating-linear-gradient(90deg,#2f62c9 0 26px,#fdfbf4 26px 52px)"></div>
+    return f'''<div style="width:330px;max-width:100%;margin:0 auto;box-sizing:border-box;border-radius:40px;background:#141c48;padding:9px;box-shadow:0 24px 50px rgba(20,40,80,.3);font-family:Inter,sans-serif;color:{TINTA}">
+<div style="border-radius:34px;overflow:hidden;background:#e8ebfb;display:flex;flex-direction:column">
+<div style="margin-top:10px;padding:10px 14px;background:#141c48;color:#fff;display:flex;align-items:center;gap:8px;font-family:Poppins,sans-serif;font-weight:700;font-size:15px">{logo_html}Unblur Vía</div>
 <div style="padding:10px 14px 6px;display:flex;flex-direction:column;gap:6px">
-<div style="display:flex;justify-content:space-between;align-items:center"><span style="font-family:Poppins,sans-serif;font-weight:600;font-size:15px;color:{AZUL}">Plan de viaje · Unblur Vía</span>
+<div style="display:flex;justify-content:space-between;align-items:center"><span style="font-family:Poppins,sans-serif;font-weight:600;font-size:15px;color:{AZUL}">Plan de viaje</span>
 <span style="font-size:11px;font-weight:800;background:#e3f5ea;color:#2f8a5b;border:1.4px solid #2f8a5b;border-radius:999px;padding:2px 9px">✓ sin señal</span></div>
 <div style="font-family:Poppins,sans-serif;font-weight:600;font-size:13.5px;color:#3d5a8a">{ruta_txt} · {fecha_txt}</div>
-<div style="font-family:Poppins,sans-serif;font-weight:600;font-size:32px;line-height:1">Sal {salida}</div>
+<div style="font-family:Poppins,sans-serif;font-weight:600;font-size:32px;line-height:1">Parte {salida}</div>
 <div style="background:{rf};border:1.6px solid {rc};border-radius:12px;padding:8px 10px;font-size:13px;font-weight:600;color:{rc}">{resumen}</div>
 <div style="background:rgba(255,255,255,.85);border:1.5px solid #fff;border-radius:14px;padding:8px 10px 2px">{lst}</div>
 {alerta_html}

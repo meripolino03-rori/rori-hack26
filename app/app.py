@@ -56,18 +56,18 @@ st.markdown("""<style>
 .st-key-horario [data-testid="stSelectbox"] div[data-baseweb="select"] > div {min-height:32px; border-radius:10px;}
 [data-testid="stHeader"] {background: transparent;}
 [data-testid="stSidebar"], [data-testid="collapsedControl"] {display: none;}
-.block-container {padding-top: 0.7rem; padding-bottom: 0.4rem; max-width: 1340px;}
+.block-container {padding-top: 0.7rem; padding-bottom: 0.4rem; padding-left: 2rem; padding-right: 2rem; max-width: 1640px;}
 [data-testid="stVerticalBlock"] {gap: 0.5rem;}
 [data-testid="stButtonGroup"] button {min-height: 34px !important; padding: 2px 12px !important;}
 html, body, p, span, div, label, button {font-family: Inter, -apple-system, system-ui, sans-serif;}
 [data-testid="stButtonGroup"] button {border-radius: 12px !important; font-weight: 700 !important;}
 [data-testid="stButtonGroup"] button[aria-checked="true"], [data-testid="stButtonGroup"] button[kind*="Active"]
-  {background: #2f62c9 !important; color: #fff !important; border-color: #2f62c9 !important;}
+  {background: #3d5af1 !important; color: #fff !important; border-color: #3d5af1 !important;}
 div.stButton > button, .stDownloadButton > button {border-radius: 14px; font-weight: 700; min-height: 40px;}
-div.stButton > button[kind="primary"], .stDownloadButton > button[kind="primary"] {background: #2f62c9; border-color: #2f62c9; box-shadow: 0 4px 0 #1f469b;}
-div.stButton > button[kind="secondary"] {background: #fff; color: #2f62c9; border: 2px solid #2f62c9;}
-.st-key-panel {background: rgba(255,255,255,0.62); border: 2px solid rgba(255,255,255,0.95); border-radius: 22px;
-  box-shadow: 0 12px 28px rgba(47,98,201,0.14); padding: 0 14px 12px 14px; overflow: hidden;}
+div.stButton > button[kind="primary"], .stDownloadButton > button[kind="primary"] {background: #3d5af1; border-color: #3d5af1; box-shadow: 0 4px 0 #2a43c9;}
+div.stButton > button[kind="secondary"] {background: #fff; color: #3d5af1; border: 2px solid #3d5af1;}
+.st-key-panel {background:#fff; border-radius:24px; box-shadow:0 8px 24px rgba(20,28,72,.06); padding:14px 14px 12px 14px; overflow:hidden;}
+.st-key-panel [data-testid="stButtonGroup"] button {border-radius:999px !important; min-height:32px !important;}
 .pie {text-align: center; font-size: 11px; color: #6b80a8; margin-top: 2px;}
 .etiqueta {font-size: 12.5px; font-weight: 700; color: #3d5a8a; letter-spacing: .3px; margin: 6px 0 -6px 0;}
 </style>""", unsafe_allow_html=True)
@@ -200,7 +200,7 @@ else:
 # aviso: primer bloque de salidas con el mayor riesgo
 peor_n = max(nivel_sal.values(), key="BMA".index)
 if peor_n == "B":
-    aviso_txt, aviso_n = "Todas las salidas analizadas tienen riesgo bajo en los pasos.", "B"
+    aviso_txt, aviso_n, aviso_ic = "Todas las salidas analizadas tienen riesgo bajo en los pasos.", "B", "luna"
 else:
     bloque = [s for s, n in nivel_sal.items() if n == peor_n]
     j = 1
@@ -210,13 +210,18 @@ else:
     pts = [V.peor(dict(viajes)[s]) for s in bloque]
     p0 = pts[0]["punto"]
     horas = [d["paso"] for d in pts if d["punto"] == p0]
-    motivo = ui.NOMBRE_RIESGO[pts[0]["principal"]]
+    tipos = []
+    for d in pts:
+        if d["principal"] and ui.NOMBRE_RIESGO[d["principal"]] not in tipos:
+            tipos.append(ui.NOMBRE_RIESGO[d["principal"]])
+    motivo = " o ".join(tipos)
+    aviso_ic = ui2.ICONO[pts[-1]["principal"]] if pts[-1]["principal"] else "hielo"
     rango = (f"entre las {bloque[0]:%H:%M} y las {bloque[-1]:%H:%M}" if len(bloque) > 1 else f"a las {bloque[0]:%H:%M}")
     cruce = (f"de {horas[0]:%H:%M} a {horas[-1]:%H:%M}" if len(horas) > 1 else f"a las {horas[0]:%H:%M}")
     aviso_txt = f"Si partes {rango}, cruzarás {p0} {cruce}, con posible {motivo}."
     aviso_n = peor_n
 
-BLOQUES = {"🌙 Noche": 18, "🌄 Madrugada": 1, "☀️ Día": 8}
+BLOQUES = {"Noche": 18, "Madrugada": 1, "Día": 8}
 def bloque_de(s):
     return next(k for k, h in BLOQUES.items() if (s.hour - h) % 24 < 7)
 horas_ok = [s for s, _ in viajes]
@@ -258,6 +263,13 @@ if st.session_state.vista == "inicio":
         tmin = min(c["t"] for c in cruces)
         porque = (f"{alto['punto']} ({alto['alt']} m) es el punto crítico. Partiendo en esa ventana lo cruzas entre las "
                   f"{cruces[0]['hhmm']} y las {cruces[-1]['hhmm']}, con {tmin:.1f} °C como mínimo y sin alertas.")
+        sig = ventana[-1] + timedelta(hours=1)
+        if sig in nivel_sal and nivel_sal[sig] != "B":
+            ps = V.peor(dict(viajes)[sig])
+            porque += f" A las {sig:%H:%M} ya aparece {ui.NOMBRE_RIESGO[ps['principal']]} en {ps['punto']}."
+        elif sig in nivel_sal:
+            porque += " Las salidas más tempranas dejan más margen antes del frío de madrugada."
+
     else:
         ta, tb = "Menor riesgo:", f"{ventana[0]:%H:%M}"
         porque = f"Ninguna salida evita el riesgo en {alto['punto']}. Esta es la de menor riesgo; coordina con la base antes de salir."
@@ -267,7 +279,7 @@ if st.session_state.vista == "inicio":
                     ta, tb, aviso_txt, aviso_n, fichas, porque)
     svg, marcas, lima = ui2.paisaje(RUTAS_TXT[ruta].split(" → ")[0], sel.strftime("%H:%M"), alto["punto"], alto["alt"],
                               f"{alto['hhmm']} · {alto['t']:.1f} °C · {estado(alto)}", v[-1]["punto"], llega.strftime("%H:%M"))
-    html(ui2.hero(*hero_args, lima=lima)(svg, marcas))
+    html(ui2.hero(*hero_args, lima=lima, aviso_ic=aviso_ic)(svg, marcas))
 
     izq, der = st.columns([2.45, 1], gap="medium")
     with izq, st.container(key="horario"):
@@ -307,7 +319,7 @@ elif st.session_state.vista == "mapa":
     izq, der = st.columns([2.6, 1], gap="medium")
     with der:
         with st.container(key="panel"):
-            html(ui.TOLDO.replace("border-radius:20px 20px 0 0", "border-radius:0;margin:0 -16px"))
+            html('<span style="font-family:Poppins,sans-serif;font-weight:700;font-size:18px;color:#141c48">Mapa del viaje</span>')
             modo = st.segmented_control("Mapa", ["Ilustrado", "Relieve 3D"], default="Ilustrado", key="modo_mapa",
                                         label_visibility="collapsed") or "Ilustrado"
             vista = st.segmented_control("Vista", ["unblur", "gfs"], default="unblur", key="vista_mapa",

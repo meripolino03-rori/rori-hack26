@@ -6,6 +6,8 @@ DEFS = '''<defs>
 <radialGradient id="i_gota" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#bfe6ff"/><stop offset=".5" stop-color="#4fa8f5"/><stop offset="1" stop-color="#2b6fd6"/></radialGradient>
 <linearGradient id="i_hielo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e8f4ff"/><stop offset=".5" stop-color="#8ec8ff"/><stop offset="1" stop-color="#3d5af1"/></linearGradient>
 <linearGradient id="i_bruma" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#dfe7ff"/><stop offset="1" stop-color="#a9b9f0"/></linearGradient>
+<radialGradient id="i_rojo" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#ffb3c1"/><stop offset=".5" stop-color="#ff5d7d"/><stop offset="1" stop-color="#d12f54"/></radialGradient>
+<linearGradient id="i_azul" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7aa0ff"/><stop offset="1" stop-color="#3d5af1"/></linearGradient>
 <filter id="i_sombra" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="2.2" stdDeviation="1.8" flood-color="#141c48" flood-opacity=".28"/></filter>
 </defs>'''
 
@@ -54,7 +56,19 @@ def luna():
     return ('<g filter="url(#i_sombra)"><path d="M40 10 a22 22 0 1 0 14 34 a17 17 0 1 1 -14 -34z" fill="url(#i_sol)"/>'
             '<ellipse cx="24" cy="22" rx="4" ry="2.4" fill="#fff" opacity=".5" transform="rotate(-40 24 22)"/></g>')
 
-ICONOS3D = {'sol': sol, 'frio': frio, 'hielo': hielo, 'neblina': neblina, 'viento': viento, 'luna': luna}
+def termometro():
+    return ('<g filter="url(#i_sombra)"><rect x="25" y="6" width="14" height="38" rx="7" fill="url(#i_nube)" stroke="#c9d3f2" stroke-width="1.5"/>'
+            '<circle cx="32" cy="48" r="11" fill="url(#i_rojo)"/><rect x="29" y="18" width="6" height="28" rx="3" fill="url(#i_rojo)"/>'
+            '<ellipse cx="28.5" cy="45" rx="2.6" ry="1.8" fill="#fff" opacity=".7"/>'
+            '<path d="M41 14h5M41 21h4M41 28h5" stroke="#9aa6d6" stroke-width="2" stroke-linecap="round"/></g>')
+
+def bus():
+    return ('<g filter="url(#i_sombra)"><rect x="6" y="16" width="52" height="30" rx="9" fill="url(#i_azul)"/>'
+            '<rect x="11" y="21" width="11" height="10" rx="2.5" fill="#e8f2ff"/><rect x="25" y="21" width="11" height="10" rx="2.5" fill="#e8f2ff"/>'
+            '<rect x="39" y="21" width="13" height="10" rx="2.5" fill="#e8f2ff"/><rect x="8" y="17" width="48" height="4" rx="2" fill="#fff" opacity=".35"/>'
+            '<circle cx="18" cy="47" r="6" fill="#141c48"/><circle cx="46" cy="47" r="6" fill="#141c48"/><circle cx="18" cy="47" r="2.4" fill="#c9d3f2"/><circle cx="46" cy="47" r="2.4" fill="#c9d3f2"/></g>')
+
+ICONOS3D = {'termometro': termometro, 'bus': bus, 'sol': sol, 'frio': frio, 'hielo': hielo, 'neblina': neblina, 'viento': viento, 'luna': luna}
 
 def icono(nombre, s=40):
     return f'<svg width="{s}" height="{s}" viewBox="0 0 64 64" style="flex:none;overflow:visible">{DEFS}{ICONOS3D[nombre]()}</svg>'
