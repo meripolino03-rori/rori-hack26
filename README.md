@@ -1,64 +1,65 @@
 # Unblur Vía
 
-**El GFS ve borroso. Unblur Vía ve el paso.**
+> **El GFS ve borroso. Unblur Vía ve el paso.**
 
-Unblur Vía pronostica el riesgo de **hielo, neblina y viento fuerte** en los pasos de altura de las carreteras de Áncash (Conococha, túnel de Kahuish, túnel de Punta Olímpica, Punta Callán) y recomienda **a qué hora salir** para cruzarlos con menor riesgo.
+Unblur Vía le dice a una empresa de buses **a qué hora salir** para no cruzar los pasos altos de Áncash con hielo, escarcha en la calzada, neblina o viento fuerte. Los pasos que cubre son Conococha, Kahuish, Punta Olímpica y Punta Callán.
 
-Proyecto para la Hackathon IA PUCP 2026 (DSC PUCP × IA-PUCP).
+Toma el pronóstico GFS en vivo (unos 27 km), lo baja a **3 km** con el modelo que entrenamos en la Hackathon IA PUCP 2026 y calcula, para cada hora de salida, a qué hora pasa el bus por cada punto de la ruta y qué riesgo habrá en ese momento.
 
-- **Video pitch:** [pegar link]
-- **Equipo:** [Nombre 1], [Nombre 2], [Nombre 3], [Nombre 4]
-- **Reporte del producto:** [REPORTE_PRODUCTO.md](REPORTE_PRODUCTO.md)
+**Equipo Los Outliers:** Merari Polino
+**Video pitch:** [link]
+**Reporte del producto:** [REPORTE_PRODUCTO.md](REPORTE_PRODUCTO.md)
+**Leaderboard público (Kaggle):** 0.49455
 
 ---
 
-## El problema
-
-Las carreteras que unen Lima con el Callejón de Huaylas y con Conchucos cruzan pasos a más de 4 000 m. Los buses nocturnos los atraviesan de madrugada, cuando la temperatura baja y el aire se satura. El pronóstico global (GFS, celdas de ~27 km) mezcla en una misma celda el paso con los valles vecinos y no distingue las condiciones en la vía.
-
 ## Para quién es
 
-**Jefes de operaciones de empresas de transporte interprovincial** (Lima–Huaraz, Huaraz–Chavín, Huaraz–Chacas) que deciden cada día la hora de salida de sus buses y qué indicar a sus conductores. También sirve a viajeros y operadores turísticos.
+- **Jefe de operaciones** de una empresa de buses interprovinciales: elige la hora de salida con la ventana segura recomendada.
+- **Conductor:** recibe un plan de viaje que se abre **sin señal** en la puna.
 
-## Qué hace
+## Qué muestra la app
 
-1. Descarga el pronóstico **GFS** actual (Open-Meteo, 72 h).
-2. Lo pasa por el modelo **Unblur**, entrenado en la competencia de Kaggle, que lo convierte en mapas de **3 km** de humedad, temperatura y viento.
-3. En cada punto crítico de la ruta calcula el riesgo de **hielo**, **posible escarcha en calzada**, **neblina** y **viento fuerte** (BAJO / MEDIO / ALTO).
-4. **Planificador de salida:** para cada hora de salida estima a qué hora se cruza cada punto y qué riesgo habrá en ese momento.
-5. **Plan de viaje sin conexión:** un texto punto por punto, con hora de cruce, riesgo y acción, para guardar en el celular antes de entrar a la zona sin señal.
-6. **Comparación con el GFS:** el interruptor "Ver como lo ve el GFS" muestra el mismo análisis sin el modelo, para ver dónde el pronóstico global se equivoca.
+| Pantalla | Qué hace |
+|---|---|
+| **Inicio** | Ventana segura ("Sal entre las X y las Y"), riesgo por hora de salida y horario con la hora de paso por cada punto (noche, madrugada o día) |
+| **Mapa del viaje** | Mapa ilustrado de la ruta con un guía que explica el riesgo, más el interruptor **Unblur · 3 km / GFS · 27 km** para ver dónde se equivoca el GFS |
+| **Plan del conductor** | Plan descargable que se abre sin conexión y mensaje listo para WhatsApp |
 
-## Instalación y ejecución
+## Cómo ejecutarla
 
-Requisitos: Python 3.10 o superior.
+Necesitas Python 3.10 o más reciente.
 
 ```bash
-# 1. Clonar el repositorio
 git clone https://github.com/meripolino03-rori/rori-hack26.git
 cd rori-hack26
-
-# 2. Crear el entorno e instalar dependencias
-python3 -m venv .venv
-source .venv/bin/activate          # Windows: .venv\Scripts\activate
+python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
+```
 
-# 3. Copiar static.npz de la competencia en data/
-#    (Kaggle → competencia → Data). La data no se redistribuye en este repositorio.
+La app necesita `data/static.npz` (relieve y coordenadas) de la competencia, que no se sube a GitHub. Descárgalo de Kaggle (*Hackathon IA PUCP 2026 → Data*) y ponlo en `data/`.
 
-# 4. Ejecutar la aplicación
+```bash
 streamlit run app/app.py
 ```
 
-La aplicación se abre en el navegador. En la barra lateral se elige la fuente de datos y la ruta.
+Se abre en `http://localhost:8501`.
 
-**Sin internet:** la opción "Ejemplo guardado" usa pronósticos GFS incluidos en `app/ejemplos/`. La opción "Caso de invierno: 19–21 jul 2024" muestra noches frías reales.
+- Si hay internet, descarga el GFS de hoy desde Open-Meteo (gratis, sin clave de API).
+- Si no hay internet, usa un pronóstico guardado.
+- En **Fuente de datos** puedes elegir **"Noches frías · jul 2024"** para ver un caso con más riesgo de hielo.
 
-Para actualizar los ejemplos con el pronóstico del día:
+## Cómo reproducir el modelo
 
-```bash
-cd app && python guardar_ejemplos.py
-```
+1. Abre `train/submission_notebook.ipynb` en Kaggle, con la data de la competencia como *Input* y el acelerador **GPU T4**.
+2. Ejecuta todo (**Run All**). Tarda unos 20 minutos.
+3. El notebook:
+   - compara las variantes con un corte temporal (validación desde el 16/06/2024);
+   - elige la mezcla;
+   - entrena el modelo final con semillas fijas;
+   - genera `submission.csv` y guarda los pesos en `models/`.
+
+Solo usa la data oficial de la competencia.
 
 ## Estructura
 
@@ -66,37 +67,34 @@ cd app && python guardar_ejemplos.py
 ├── README.md
 ├── REPORTE_PRODUCTO.md
 ├── requirements.txt
-├── data/                      ← static.npz de Kaggle (no se sube a GitHub)
 ├── train/
-│   └── submission_notebook.ipynb   ← entrenamiento y submission de Kaggle
-├── models/                    ← pesos del modelo final y estadísticas de normalización
+│   └── submission_notebook.ipynb   ← entrenamiento y submission (0.49455)
+├── models/                         ← pesos finales (los mismos que usa la app)
+│   ├── mezcla.json                 ← 0.6 · gfs + 0.4 · clim
+│   ├── gfs/                        ← modelo anclado al GFS (3 semillas)
+│   └── clim/                       ← modelo anclado a la climatología (3 semillas)
 └── app/
-    ├── app.py                 ← aplicación (Streamlit)
-    ├── modelo.py              ← carga del modelo y predicción a 3 km
-    ├── riesgo_ruta.py         ← reglas de riesgo, planificador y plan sin conexión
-    ├── rutas.csv              ← puntos críticos de cada ruta
-    ├── thresholds.yaml        ← umbrales de riesgo
-    ├── gfs_forecast.py        ← descarga del GFS (Open-Meteo)
-    ├── guardar_ejemplos.py    ← guarda entradas GFS para el modo sin conexión
-    └── ejemplos/              ← entradas GFS guardadas
+    ├── app.py                      ← aplicación Streamlit
+    ├── ui.py                       ← pantallas (HTML y SVG)
+    ├── modelo.py                   ← carga los pesos y baja el GFS a 3 km
+    ├── gfs_forecast.py             ← GFS en vivo desde Open-Meteo
+    ├── riesgo_ruta.py              ← hielo, escarcha, neblina y viento por punto; planificador
+    ├── rutas.csv                   ← puntos, altitudes y tiempos de viaje
+    ├── thresholds.yaml             ← umbrales de riesgo
+    └── ejemplos/                   ← pronósticos guardados para usar sin internet
 ```
 
-## Modelo
+## Modelo, en breve
 
-Red convolucional que recibe el GFS (17 × 13 celdas) de varias horas consecutivas y el relieve, y produce los mapas WRF de 3 km (70 × 35) de humedad relativa, temperatura y viento (U, V). El entrenamiento usa **solo la data oficial** de la competencia y se reproduce de principio a fin con `train/submission_notebook.ipynb` (Kaggle, GPU T4).
+- **Arquitectura:** CNN residual con convoluciones dilatadas.
+- **Entradas:** 4 horas del GFS (t−2 a t+1), la hora del día, el relieve y rasgos del terreno.
+- **Qué predice:** la corrección sobre una base.
+- **Modelo final:** mezcla de dos modelos, uno anclado al GFS (sigue el cambio de estación) y otro anclado a la climatología horaria, cada uno con 3 semillas.
 
-La aplicación carga **los mismos pesos** que generaron la submission final (`models/`).
+Más detalle y limitaciones en el [reporte del producto](REPORTE_PRODUCTO.md).
 
-## Límites
+---
 
-- El modelo pronostica condiciones del tiempo, no accidentes.
-- No incluye lluvia ni nubosidad: el riesgo de hielo y de escarcha en calzada es una aproximación.
-- Las coordenadas y los tiempos de viaje de `app/rutas.csv` son aproximados.
-- Es una ayuda para decidir, no una garantía.
+Es un pronóstico, no una garantía. Unblur Vía ayuda a decidir; la decisión final es de la empresa y del conductor.
 
-## Datos y referencias
-
-- Modelo entrenado con la data oficial de la competencia. Cita: Carhuancho, C., Villanueva, E., Yarlequé, C., Principe, R. E., & Castromonte, M. (2025). *Generating high-resolution climate data in the Andes using artificial intelligence: A lightweight alternative to the WRF model.* Artificial Intelligence in Geosciences, 6, 100143. https://doi.org/10.1016/j.aiig.2025.100143
-- Pronóstico GFS en el producto: [Open-Meteo](https://open-meteo.com/).
-
-Licencia: MIT.
+Data: Carhuancho, C., Villanueva, E., Yarlequé, C., Principe, R. E., & Castromonte, M. (2025). *Generating high-resolution climate data in the Andes using artificial intelligence: A lightweight alternative to the WRF model.* Artificial Intelligence in Geosciences, 6, 100143.
