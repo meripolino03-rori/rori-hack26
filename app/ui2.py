@@ -36,16 +36,16 @@ def ficha(hora, n, tipo, elegida, noche):
         ic = icono(ICONO[tipo] if tipo else ("luna" if noche else "sol"), 22)
         lab = "Sin alerta" if n == "B" else f"{TIPO[tipo]} · {'medio' if n == 'M' else 'alto'}"
         bg, col, brd = FONDO_N[n], ("#c9d2ff" if n == "B" else NAVY), "1px solid rgba(255,255,255,.12)"
-    return (f'<div style="width:62px;height:80px;flex:none;border-radius:31px;background:{bg};border:{brd};display:flex;flex-direction:column;'
+    return (f'<div style="width:70px;height:82px;flex:none;border-radius:35px;background:{bg};border:{brd};display:flex;flex-direction:column;'
             f'align-items:center;justify-content:center;gap:2px;color:{col};box-sizing:border-box">{ic}'
             f'<b style="font-family:Poppins,sans-serif;font-size:14px">{hora}</b>'
-            f'<span style="font-size:8.5px;font-weight:700;{"color:" + AZ if elegida else ""}">{lab}</span></div>')
+            f'<span style="font-size:8.5px;font-weight:700;white-space:nowrap;letter-spacing:-.2px;{"color:" + AZ if elegida else ""}">{lab}</span></div>')
 
 
 def paisaje(origen, hora_origen, paso, alt, info_paso, destino, hora_destino):
     svg = f'''<svg width="100%" height="100%" viewBox="0 0 1360 440" preserveAspectRatio="xMidYMax slice" style="position:absolute;inset:0;display:block">
 <rect width="1360" height="440" fill="{NAVY}"/><g transform="translate(0 120) scale(1 .73)">
-<circle cx="1300" cy="250" r="22" fill="#ffe7a0"/><circle cx="1311" cy="242" r="20" fill="{NAVY}"/>
+<circle cx="1320" cy="300" r="18" fill="#ffe7a0"/><circle cx="1329" cy="293" r="16" fill="{NAVY}"/>
 <g fill="#fff" opacity=".6"><circle cx="1180" cy="150" r="1.6"/><circle cx="1050" cy="220" r="1.4"/><circle cx="1120" cy="110" r="1.2"/><circle cx="900" cy="80" r="1.3"/><circle cx="700" cy="50" r="1.2"/></g>
 <path d="M0,440 L0,415 L220,400 L420,385 L620,360 L780,330 L900,300 L980,250 L1060,280 L1140,210 L1220,260 L1360,240 L1360,440Z" fill="#26337f"/>
 <path d="M980,250 L966,268 L976,265 L986,274 L996,262Z" fill="#fff"/><path d="M1140,210 L1126,228 L1137,225 L1146,234 L1156,222Z" fill="#fff"/>
