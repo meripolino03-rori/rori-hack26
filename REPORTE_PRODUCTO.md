@@ -1,6 +1,6 @@
 # Reporte del producto · Los Outliers
 
-**Integrantes:** [Nombre 1], [Nombre 2], [Nombre 3], [Nombre 4]
+**Integrantes:** Merari Polino
 **Producto:** Unblur Vía. Se ejecuta en local: `streamlit run app/app.py` (ver README).
 **Video pitch:** [link]
 
