@@ -32,7 +32,7 @@ FUENTES = {
     "Noches frías · jul 2024": APP / "ejemplos" / "gfs_invierno.npz",
 }
 RUTAS_TXT = {"Lima-Huaraz": "Lima → Huaraz", "Huaraz-Chavin": "Huaraz → Chavín",
-             "Huaraz-Chacas": "Huaraz → Chacas", "Huaraz-Casma": "Huaraz → Casma"}
+             "Huaraz-Chacas": "Huaraz → Chacas", "Huaraz-Casma": "Huaraz → Punta Callán"}
 CORTO = {"Puente Collota / Sahuay": "Collota", "Catac": "Cátac", "Chavin de Huantar": "Chavín",
          "Tunel Kahuish (paso)": "Kahuish", "Tunel Punta Olimpica (paso)": "Punta Olímpica",
          "Punta Callan (paso)": "Punta Callán", "Laguna Querococha": "Querococha"}
@@ -204,7 +204,17 @@ else:
     aviso_txt = f"Si sales {rango}, cruzarías {p0} {cruce}, con posible {motivo}."
     aviso_n = peor_n
 
-tabla_horas = [s for s, _ in viajes][:7]
+BLOQUES = {"Noche · 18 a 00 h": 18, "Madrugada · 01 a 07 h": 1, "Día · 08 a 14 h": 8}
+def bloque_de(s):
+    return next(k for k, h in BLOQUES.items() if (s.hour - h) % 24 < 7)
+horas_ok = [s for s, _ in viajes]
+if st.session_state.get("ruta_prev") != ruta:      # al cambiar de ruta, mostrar el bloque de la ventana segura
+    st.session_state.bloque = bloque_de(ventana[0]); st.session_state.ruta_prev = ruta
+
+
+def horas_bloque(b):
+    h0 = BLOQUES[b]
+    return [s for s in horas_ok if (s.hour - h0) % 24 < 7]
 
 
 def selector(clave, opciones, defecto):
@@ -220,8 +230,13 @@ if st.session_state.vista == "inicio":
         html(ui.hero(RUTAS_TXT[ruta], titulo, aviso_txt, aviso_n, caras,
                      ui.ilustracion(nombre(paso_alto.punto), int(paso_alto.altitud_m)),
                      f"Salidas desde {fecha_txt(base)} · {actualizado}"))
+        cb, cs = st.columns([1.25, 2.6], vertical_alignment="center")
+        with cb:
+            b = st.selectbox("Salidas", list(BLOQUES), key="bloque", label_visibility="collapsed")
+        tabla_horas = horas_bloque(b) or horas_ok[:7]
         defecto = ventana[0] if ventana[0] in tabla_horas else tabla_horas[0]
-        sel = selector("sal_inicio", tabla_horas, defecto)
+        with cs:
+            sel = selector(f"sal_inicio_{b}", tabla_horas, defecto)
         filas = []
         for s in tabla_horas:
             v = dict(viajes)[s]
@@ -255,8 +270,9 @@ elif st.session_state.vista == "mapa":
             vista = st.segmented_control("Vista", ["unblur", "gfs"], default="unblur", key="vista_mapa",
                                          format_func={"unblur": "Unblur · 3 km", "gfs": "GFS · 27 km"}.get,
                                          label_visibility="collapsed") or "unblur"
+            tabla_horas = horas_bloque(st.session_state.get("bloque", list(BLOQUES)[0])) or horas_ok[:7]
             defecto = st.session_state.get("salida", tabla_horas[0])
-            sel = selector("sal_mapa", tabla_horas, defecto if defecto in tabla_horas else tabla_horas[0])
+            sel = selector(f"sal_mapa_{tabla_horas[0]:%H}", tabla_horas, defecto if defecto in tabla_horas else tabla_horas[0])
             v = dict(viajes)[sel] if vista == "unblur" else Vg.puntos(sel)
             html(ui.lista_puntos([(d["punto"], d["hhmm"], d["t"], d["hr"], d["n"], d["niveles"]) for d in v]))
             if st.button("Plan para el conductor", type="primary", use_container_width=True):
